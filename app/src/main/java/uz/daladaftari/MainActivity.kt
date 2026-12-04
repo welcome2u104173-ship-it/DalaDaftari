@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -137,6 +138,14 @@ class MainActivity : ComponentActivity() {
         }
 
         web.webChromeClient = object : WebChromeClient() {
+            // Ilova ichida ovoz yozish (getUserMedia) uchun mikrofon ruxsati
+            override fun onPermissionRequest(request: PermissionRequest) {
+                val mic = PermissionRequest.RESOURCE_AUDIO_CAPTURE
+                if (request.origin.host != APP_HOST || !request.resources.contains(mic)) { request.deny(); return }
+                if (hasPerm(Manifest.permission.RECORD_AUDIO)) request.grant(arrayOf(mic))
+                else askPerms(arrayOf(Manifest.permission.RECORD_AUDIO)) { ok -> if (ok) request.grant(arrayOf(mic)) else request.deny() }
+            }
+
             override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
                 if (hasPerm(Manifest.permission.ACCESS_FINE_LOCATION) || hasPerm(Manifest.permission.ACCESS_COARSE_LOCATION)) {
                     callback.invoke(origin, true, false)
