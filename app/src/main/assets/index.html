@@ -16,7 +16,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#eef3f5,#0c1114);--card:light-dark(#ffffff,#161e23);--paper:light-dark(#f2f6f7,#1d262c);--shadow:0 1px 2px rgba(10,40,52,.06),0 6px 18px rgba(10,40,52,.07);--ink:light-dark(#141a1f,#edf1f3);--mute:light-dark(#5a6670,#9aa7b1);--line:light-dark(#d8dee2,#2a343b);--acc:light-dark(#e8501a,#ff6b36);--accInk:#fff;--sup:light-dark(#0f6e8c,#13607a);--ok:light-dark(#1d7a46,#4cc282);--warn:light-dark(#a86200,#f0a43a);--bad:light-dark(#c42b1c,#ff6b5e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "SamsungOne",Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(132px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "SamsungOne",Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(98px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:Archivo,"SamsungOne",Inter,system-ui,sans-serif;line-height:1.15;margin:0;text-wrap:balance;letter-spacing:-.01em}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -150,7 +150,7 @@ div.f{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-bott
       <button class="lnk" id="geoFix" hidden>Ruxsatni sozlash</button></div>
   </div>
   <p class="note" id="storeNote">Ma'lumot telefonda saqlanadi. Zaxira uchun JSON eksport qiling.</p>
-  <p class="note" style="text-align:center;margin-top:14px"><span id="verTxt"></span><br><button class="lnk" id="verChk" style="font-size:14px;padding:6px 0">Yangilanishni tekshirish</button></p>
+  <p class="note" style="text-align:center;margin:10px 0 0"><span id="verTxt"></span> · <button class="lnk" id="verChk" style="font-size:13.5px">Yangilanishni tekshirish</button></p>
 </section>
 
 <style>
@@ -1032,7 +1032,7 @@ async function checkUpd(manual){if(!NATIVE)return;
   try{let last=0;try{last=+localStorage.getItem('dd-upd')||0}catch(e){}
     if(!manual&&Date.now()-last<3*3600e3&&!upd)return;
     const j=JSON.parse(await nCall('checkUpdate',[]));try{localStorage.setItem('dd-upd',String(Date.now()))}catch(e){}
-    $('#verTxt').textContent='Versiya 1.0.'+j.current+'.';
+    $('#verTxt').textContent='Versiya 1.0.'+j.current;
     if(j.latest>j.current&&j.url){upd=j;$('#updBar').hidden=false;$('#updTxt').textContent='Yangi versiya 1.0.'+j.latest+' tayyor'}
     else{$('#updBar').hidden=true;if(manual)toast('Sizda eng oxirgi versiya')}}
   catch(e){if(manual)toast('Tekshirib bo\'lmadi — internetni tekshiring')}}
@@ -1155,7 +1155,7 @@ addEventListener('online',net);addEventListener('offline',net);
   draft=blank();fillForm();route();
   if(!NATIVE)$('#verChk').hidden=true;
   $('#pickTel').hidden=!canPick();
-  if(NATIVE){micSetup();nanoInit();syncCalls();window.__share();try{$('#verTxt').textContent='Versiya 1.0.'+Android.appVersion()+'.'}catch(e){}setTimeout(()=>checkUpd(false),2500);setTimeout(fillAddrs,4000);window.__open();syncGeo()}
+  if(NATIVE){micSetup();nanoInit();syncCalls();window.__share();try{$('#verTxt').textContent='Versiya 1.0.'+Android.appVersion()}catch(e){}setTimeout(()=>checkUpd(false),2500);setTimeout(fillAddrs,4000);window.__open();syncGeo()}
   else if(window.claude&&claude.use){
     claude.use('dictation').then(d=>{dict=d;micSetup()}).catch(()=>micSetup());
     claude.use('downloads').then(d=>{downloads=d}).catch(()=>{});
