@@ -37,6 +37,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -452,6 +454,98 @@ class Bridge(private val act: MainActivity) {
                 } catch (_: Exception) {}
             }
         } catch (_: Exception) {}
+    }
+
+    // ---------------- Avtomatik yangilanish (GitHub Releases) ----------------
+
+    private val repo = "welcome2u104173-ship-it/DalaDaftari"
+
+    @JavascriptInterface
+    fun appVersion(): Int = try {
+        act.packageManager.getPackageInfo(act.packageName, 0).longVersionCode.toInt()
+    } catch (_: Exception) { 0 }
+
+    /** GitHub'dagi oxirgi versiyani tekshiradi. Natija: {latest, current, url, tag}. */
+    @JavascriptInterface
+    fun checkUpdate(id: String) {
+        act.lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val c = (URL("https://api.github.com/repos/$repo/releases/latest").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10000; readTimeout = 15000
+                    setRequestProperty("Accept", "application/vnd.github+json")
+                }
+                val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+                val tag = j.optString("tag_name")
+                val latest = tag.substringAfterLast('.').toIntOrNull() ?: 0
+                var url = ""
+                val assets = j.optJSONArray("assets") ?: JSONArray()
+                for (i in 0 until assets.length()) {
+                    val a = assets.getJSONObject(i)
+                    if (a.optString("name").endsWith(".apk")) { url = a.optString("browser_download_url"); break }
+                }
+                emit("__nb", id, "done", JSONObject().apply {
+                    put("latest", latest); put("current", appVersion()); put("url", url); put("tag", tag)
+                }.toString())
+            } catch (e: Exception) {
+                emit("__nb", id, "error", e.message ?: "network")
+            }
+        }
+    }
+
+    /** Yangi APK'ni yuklab oladi va Android o'rnatish oynasini ochadi (foydalanuvchi «Обновить»ni bosadi). */
+    @JavascriptInterface
+    fun installUpdate(id: String, url: String) {
+        if (!url.startsWith("https://github.com/$repo/releases/download/")) { emit("__nb", id, "error", "url"); return }
+        jobs[id] = act.lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val dir = File(act.cacheDir, "update").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+                val f = File(dir, "DalaDaftari.apk")
+                val c = (URL(url).openConnection() as HttpURLConnection).apply {
+                    instanceFollowRedirects = true; connectTimeout = 15000; readTimeout = 30000
+                }
+                val total = c.contentLengthLong
+                c.inputStream.use { inp ->
+                    f.outputStream().use { out ->
+                        val buf = ByteArray(64 * 1024)
+                        var done = 0L
+                        var last = 0L
+                        while (true) {
+                            val r = inp.read(buf)
+                            if (r < 0) break
+                            out.write(buf, 0, r)
+                            done += r
+                            if (done - last > 512 * 1024) {
+                                last = done
+                                emit("__nb", id, "progress", if (total > 0) done * 100 / total else -1)
+                            }
+                        }
+                    }
+                }
+                act.runOnUiThread {
+                    if (!act.packageManager.canRequestPackageInstalls()) {
+                        try {
+                            act.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + act.packageName)))
+                        } catch (_: Exception) {}
+                        emit("__nb", id, "done", "perm")
+                    } else {
+                        try {
+                            val u = FileProvider.getUriForFile(act, act.packageName + ".files", f)
+                            act.startActivity(
+                                Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/vnd.android.package-archive")
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                            emit("__nb", id, "done", "ok")
+                        } catch (e: Exception) {
+                            emit("__nb", id, "error", e.message ?: "install")
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                emit("__nb", id, "error", e.message ?: "download")
+            } finally {
+                jobs.remove(id)
+            }
+        }
     }
 
     // ---------------- Navigatsiya ----------------
