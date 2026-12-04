@@ -14,7 +14,11 @@ android {
         targetSdk = 36
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        // Ikonka ostidagi nom versiya bilan: "Dala 1.0.N"
+        resValue("string", "app_name", "Dala 1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0"))
     }
+
+    buildFeatures { resValues = true }
 
     signingConfigs {
         // Loyiha ichidagi standart test kaliti (parol: android) — imzo har yig'ishda bir xil,
