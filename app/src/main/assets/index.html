@@ -16,7 +16,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#eef3f5,#0c1114);--card:light-dark(#ffffff,#161e23);--paper:light-dark(#f2f6f7,#1d262c);--shadow:0 1px 2px rgba(10,40,52,.06),0 6px 18px rgba(10,40,52,.07);--ink:light-dark(#141a1f,#edf1f3);--mute:light-dark(#5a6670,#9aa7b1);--line:light-dark(#d8dee2,#2a343b);--acc:light-dark(#e8501a,#ff6b36);--accInk:#fff;--sup:light-dark(#0f6e8c,#13607a);--ok:light-dark(#1d7a46,#4cc282);--warn:light-dark(#a86200,#f0a43a);--bad:light-dark(#c42b1c,#ff6b5e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "SamsungOne",Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(98px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "SamsungOne",Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:98px;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:Archivo,"SamsungOne",Inter,system-ui,sans-serif;line-height:1.15;margin:0;text-wrap:balance;letter-spacing:-.01em}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -311,7 +311,7 @@ label.f .in{margin-top:4px}
 </main>
 
 <style>
-.nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);display:flex;justify-content:center;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+.nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);display:flex;justify-content:center;gap:4px;padding:6px 8px 6px;z-index:5}
 .nav a{flex:1;max-width:180px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:600;color:var(--mute);text-decoration:none;padding:6px;border-radius:10px;min-height:52px;justify-content:center}
 .nav a svg{width:22px;height:22px}
 .nav a.on{color:var(--sup)}.nav a.on:not(.add) svg{background:color-mix(in srgb,var(--sup) 14%,transparent);border-radius:99px;padding:3px 14px;width:52px;height:28px;box-sizing:border-box}
@@ -363,7 +363,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <style>
 .vrw{position:fixed;inset:0;z-index:31;background:rgba(5,15,20,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center}
 .vrw[hidden]{display:none}
-.vrw>div{background:var(--bg);width:100%;max-width:760px;border-radius:24px 24px 0 0;padding:20px 20px calc(22px + env(safe-area-inset-bottom));text-align:center;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.vrw>div{background:var(--bg);width:100%;max-width:760px;border-radius:24px 24px 0 0;padding:20px 20px 22px;text-align:center;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
 .vrst{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:#e5342a;font-size:15px}
 .vrst i{width:10px;height:10px;border-radius:50%;background:#e5342a;animation:vrp 1.1s infinite}
 @keyframes vrp{50%{opacity:.25}}
