@@ -196,7 +196,7 @@ label.f .in{margin-top:4px}
     <h3><svg><use href="#i-mic"/></svg>Ovozli yozuvlar</h3>
     <div class="bar"><button class="btn sup" id="vrNew"><svg><use href="#i-mic"/></svg>Ovoz yozish</button></div>
     <div id="voices"></div>
-    <p class="note">Obyektda gapirib, audio holida saqlang. Keyin uni AI orqali matnga aylantirish mumkin.</p>
+    <p class="note">Diktofon: audio saqlanadi, telefonda esa gaplaringiz yozish paytida matnga ham aylanadi (internet kerak).</p>
   </div>
 
   <div class="sec">
@@ -327,6 +327,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .vrstop{width:78px;height:78px;border-radius:50%;border:0;background:#e5342a;display:grid;place-items:center;box-shadow:0 0 0 8px color-mix(in srgb,#e5342a 18%,transparent);cursor:pointer}
 .vrstop span{width:26px;height:26px;border-radius:6px;background:#fff}
 .vrstop:active{transform:scale(.95)}
+.vrtx{max-height:120px;overflow:auto;text-align:left;font-size:15px;line-height:1.45;color:var(--ink);background:var(--paper);border-radius:12px;padding:10px 12px;margin:0 0 14px}
+.vrtx:empty{display:none}.vrtx i{color:var(--mute);font-style:normal}
 .skw{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column}
 .skbar{display:flex;flex-wrap:wrap;gap:8px 6px;align-items:center;padding:8px;border-bottom:1px solid var(--line)}
 #skColors{flex:none}
@@ -343,6 +345,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <div class="vrw" id="vrw" hidden><div>
   <span class="vrst"><i></i><span id="vrState">Yozilmoqda</span></span>
   <div class="vrt" id="vrT">0:00</div>
+  <div class="vrtx" id="vrTxt"></div>
   <div class="vbars" id="vrBars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="vrb"><button class="btn ghost" id="vrX">Bekor qilish</button><button class="vrstop" id="vrStop" aria-label="To'xtatish va saqlash"><span></span></button><button class="btn" id="vrP">Pauza</button></div>
   <p class="note" style="margin:0">Qizil tugma — to'xtatib saqlash. Yozish paytida ekran o'chmaydi; ilovadan chiqsangiz, yozuv avtomatik saqlanadi.</p>
@@ -549,8 +552,35 @@ const vExt=m=>/mp4|aac|m4a/.test(m||'')?'m4a':/ogg/.test(m||'')?'ogg':'webm';
 const fdur=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const keepScreen=on=>{try{NATIVE&&Android.keepScreen&&Android.keepScreen(!!on)}catch(e){}};
 let vr=null;
+/* Telefonda: bitta mikrofondan audio (m4a) + jonli matn (Android.dictStart) */
+const DKon=()=>NATIVE&&!!(window.Android&&Android.dictStart);
+let dk=null;
+window.__dk=(ev,d)=>{const k=dk;if(!k)return;
+  if(ev==='level')k.lv&&k.lv(+d);else if(ev==='partial')k.partial&&k.partial(d);else if(ev==='final')k.final&&k.final(d);
+  else if(ev==='notext')k.notext&&k.notext(String(d));
+  else if(ev==='error'){dk=null;keepScreen(false);k.fail&&k.fail(String(d))}
+  else if(ev==='cancel'){dk=null;keepScreen(false);k.end&&k.end(null)}
+  else if(ev==='done'){dk=null;keepScreen(false);let o=null;try{o=JSON.parse(d)}catch(e){}k.end&&k.end(o)}};
+const dkVoice=o=>({data:o.data,date:Date.now(),dur:o.dur,mime:'audio/mp4',text:(o.text||'').trim()});
+function openNativeRecorder(onDone){
+  const w=$('#vrw'),bars=[...w.querySelectorAll('.vbars i')],lv=bars.map(()=>.06),tx=$('#vrTxt');
+  let txt='',part='',t0=Date.now(),paused=0,pAt=0,st='recording',raf=0;
+  const showTx=note=>{tx.innerHTML=esc(txt)+(part?'<i>'+esc(part)+'</i>':'')+(note?'<i>'+esc(note)+'</i>':'');tx.scrollTop=tx.scrollHeight};
+  const el=()=>((st==='paused'?pAt:Date.now())-t0-paused)/1000;
+  const tick=()=>{$('#vrT').textContent=fdur(el());if(el()>=1800&&vr)vr.stop();raf=requestAnimationFrame(tick)};
+  dk={lv:x=>{if(st!=='recording')return;lv.push(Math.max(.06,Math.min(1,x*2.2)));lv.shift();bars.forEach((b,i)=>b.style.height=(lv[i]*100).toFixed(0)+'%')},
+    partial:t=>{part=t;showTx()},final:t=>{txt+=t+' ';part='';showTx()},
+    notext:c=>showTx(c==='12'||c==='13'?' (bu tilda matn aniqlanmadi — faqat audio yozilmoqda)':' (matn aniqlanmadi — audio yozilmoqda; keyin AI orqali matnga aylantirish mumkin)'),
+    fail:c=>{cancelAnimationFrame(raf);w.hidden=true;vr=null;toast(c==='not_granted'?'Mikrofonga ruxsat berilmadi':'Mikrofonni ochib bo\'lmadi')},
+    end:o=>{cancelAnimationFrame(raf);w.hidden=true;w.classList.remove('paused');vr=null;if(o&&o.data)onDone(dkVoice(o));else if(o===null&&!w.dataset.cancel)toast('Yozuv juda qisqa');delete w.dataset.cancel}};
+  vr={get state(){return st},stop(c){if(c)w.dataset.cancel=1;$('#vrState').textContent='Saqlanmoqda…';try{Android.dictStop(!!c)}catch(e){}},
+    pause(){st='paused';pAt=Date.now();try{Android.dictPause(true)}catch(e){}},resume(){paused+=Date.now()-pAt;st='recording';try{Android.dictPause(false)}catch(e){}}};
+  $('#vrState').textContent='Yozilmoqda';$('#vrP').textContent='Pauza';$('#vrT').textContent='0:00';bars.forEach(b=>b.style.height='6%');tx.innerHTML='';
+  w.hidden=false;keepScreen(true);Android.dictStart($('#micLang').value||'uz-UZ');raf=requestAnimationFrame(tick);
+}
 async function openRecorder(onDone){
-  if(vr)return;
+  if(vr||dk)return;
+  if(DKon()){if(live||spWant){spWant=false;try{Android.speechStop()}catch(e){}setLive(false)}openNativeRecorder(onDone);return}
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Bu qurilmada ovoz yozib bo\'lmaydi');return}
   if(NATIVE&&(live||spWant)){spWant=false;try{Android.speechStop()}catch(e){}setLive(false)}
   let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
@@ -566,7 +596,7 @@ async function openRecorder(onDone){
       lv.push(Math.max(.06,Math.min(1,m/70)));lv.shift();bars.forEach((b,i)=>b.style.height=(lv[i]*100).toFixed(0)+'%')}
     if(el()>=1800)stop();raf=requestAnimationFrame(tick)};
   const stop=(cancel)=>{if(!vr||mr.state==='inactive')return;vr.cancel=!!cancel;mr.stop()};
-  vr={mr,stop,cancel:false,pause(){if(mr.state!=='recording')return;mr.pause();pAt=Date.now()},resume(){if(mr.state!=='paused')return;paused+=Date.now()-pAt;mr.resume()}};
+  vr={mr,stop,cancel:false,get state(){return mr.state},pause(){if(mr.state!=='recording')return;mr.pause();pAt=Date.now()},resume(){if(mr.state!=='paused')return;paused+=Date.now()-pAt;mr.resume()}};
   mr.onstop=async()=>{cancelAnimationFrame(raf);st.getTracks().forEach(t=>t.stop());try{ac&&ac.close()}catch(e){}
     w.hidden=true;w.classList.remove('paused');keepScreen(false);const dur=el(),c=vr.cancel;vr=null;
     if(c||!ch.length||dur<0.8){if(!c)toast('Yozuv juda qisqa');return}
@@ -578,10 +608,10 @@ async function openRecorder(onDone){
 }
 $('#vrStop').addEventListener('click',()=>vr&&vr.stop());
 $('#vrX').addEventListener('click',()=>vr&&vr.stop(true));
-$('#vrP').addEventListener('click',()=>{if(!vr)return;const m=vr.mr,w=$('#vrw');
-  if(m.state==='recording'){vr.pause();w.classList.add('paused');$('#vrState').textContent='Pauza';$('#vrP').textContent='Davom etish'}
-  else if(m.state==='paused'){vr.resume();w.classList.remove('paused');$('#vrState').textContent='Yozilmoqda';$('#vrP').textContent='Pauza'}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&vr)vr.stop()});
+$('#vrP').addEventListener('click',()=>{if(!vr)return;const w=$('#vrw');
+  if(vr.state==='recording'){vr.pause();w.classList.add('paused');$('#vrState').textContent='Pauza';$('#vrP').textContent='Davom etish'}
+  else if(vr.state==='paused'){vr.resume();w.classList.remove('paused');$('#vrState').textContent='Yozilmoqda';$('#vrP').textContent='Pauza'}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(vr)vr.stop();else if(dk){try{Android.dictStop(false)}catch(e){}}});
 const voiceHtml=(V,ctx)=>V.map((v,i)=>`<div class="call"><div class="callh"><b>🎙 Ovozli yozuv ${i+1}</b><span class="meta">${esc(fdate(v.date))} · ${fdur(v.dur)}</span></div>
   <audio controls preload="metadata" src="${esc(v.data)}"></audio>
   ${ctx==='rec'?`<div class="bar">${NATIVE?`<button class="btn" data-a="vtr" data-i="${i}">Matnga aylantirish (AI)</button>`:''}<button class="btn" data-a="vpaste" data-i="${i}">Matnni qo'yish</button><button class="btn ghost" data-a="vdel" data-i="${i}">O'chirish</button></div>`
@@ -613,6 +643,15 @@ window.__sp=(ev,t)=>{if(ev==='partial')$('#partial').textContent=t;else if(ev===
   else if(ev==='state'){if(t==='listening'){setLive(true);$('#micNote').textContent=''}else if(spWant)setTimeout(()=>{if(spWant)Android.speechStart($('#micLang').value)},200);else setLive(false)}};
 function micSetup(){const b=$('#micBtn');if(NATIVE){b.hidden=false;$('#micLang').hidden=false;return}if(dict||SR){b.hidden=false;$('#micLang').hidden=!!dict||!SR;$('#micNote').textContent=''}else $('#micNote').textContent='Ovozli kiritish bu brauzerda mavjud emas (Chrome\'da ochib ko\'ring). Matnni yozishingiz mumkin.'}
 $('#micBtn').addEventListener('click',()=>{
+  if(NATIVE&&DKon()){
+    if(dk&&dk.mode==='notes'){try{Android.dictStop(false)}catch(e){}$('#micBtn span').textContent='Saqlanmoqda…';return}
+    if(dk||vr)return;
+    const t0=Date.now();let iv=setInterval(()=>{if(dk&&dk.mode==='notes')$('#micBtn span').textContent='To\'xtatish · '+fdur((Date.now()-t0)/1000)},500);
+    dk={mode:'notes',partial:t=>$('#partial').textContent=t,final:t=>{appendTxt(t);$('#partial').textContent=''},
+      notext:c=>{$('#micNote').textContent=(SPERR[c]||'Matnni aniqlab bo\'lmadi')+' — audio baribir yozilmoqda.'},
+      fail:c=>{clearInterval(iv);setLive(false);$('#micNote').textContent=SPERR[c]||'Mikrofonni ochib bo\'lmadi'},
+      end:o=>{clearInterval(iv);setLive(false);if(o&&o.data){(draft.voices=draft.voices||[]).push(dkVoice(o));renderVoices();toast('Matn izohga yozildi, audio «Ovozli yozuvlar»ga saqlandi')}}};
+    setLive(true);$('#micBtn span').textContent='To\'xtatish · 0:00';$('#micNote').textContent='Diktofon: matn izohga yoziladi, audio ham saqlanadi.';keepScreen(true);Android.dictStart($('#micLang').value);return}
   if(NATIVE){if(live||spWant){spWant=false;Android.speechStop();setLive(false)}else{spWant=true;setLive(true);Android.speechStart($('#micLang').value)}return}
   if(dict){if(live){dict.stop().catch(()=>{});return}
     dict.start().catch(e=>{setLive(false);if(e?.code==='not_granted'){$('#micBtn').hidden=true;$('#micNote').textContent='Mikrofonga ruxsat berilmadi.'}});return}
@@ -944,7 +983,7 @@ function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.sl
   VIEWS.forEach(x=>{$('#v-'+x).classList.toggle('on',x===v)});document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
   if(v==='tahlil')renderStats();if(v==='yozuvlar')renderList();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
-window.dalaBack=()=>{if(vr){vr.stop();return true}if(!$('#skw').hidden){closeSketch();return true}if(sheet.classList.contains('on')){sheet.classList.remove('on');return true}if((location.hash||'#yozuvlar')!=='#yozuvlar'){location.hash='yozuvlar';return true}return false};
+window.dalaBack=()=>{if(vr){vr.stop();return true}if(dk){try{Android.dictStop(false)}catch(e){}return true}if(!$('#skw').hidden){closeSketch();return true}if(sheet.classList.contains('on')){sheet.classList.remove('on');return true}if((location.hash||'#yozuvlar')!=='#yozuvlar'){location.hash='yozuvlar';return true}return false};
 const renderAll=()=>{renderList();if($('#v-tahlil').classList.contains('on'))renderStats()};
 const net=()=>{$('#netDot').classList.toggle('off',!navigator.onLine);$('#netTxt').textContent=navigator.onLine?'Onlayn':'Oflayn'};
 addEventListener('online',net);addEventListener('offline',net);
