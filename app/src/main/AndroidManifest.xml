@@ -56,6 +56,13 @@
                 <data android:mimeType="audio/*" />
                 <data android:mimeType="*/*" />
             </intent-filter>
+            <!-- Telegram va boshqa ilovalardagi lokatsiyani (geo:) ochish → obyektga saqlash -->
+            <intent-filter android:label="Dala daftariga saqlash">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="geo" />
+            </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
