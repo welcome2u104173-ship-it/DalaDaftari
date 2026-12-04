@@ -1,6 +1,18 @@
 package uz.daladaftari
 
 import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
+import com.google.android.gms.location.Geofence
+import com.google.android.gms.location.GeofencingEvent
+import com.google.android.gms.location.GeofencingRequest
+import com.google.android.gms.location.LocationServices
 import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -596,6 +608,49 @@ class Bridge(private val act: MainActivity) {
         }
     }
 
+    // ---------------- Obyekt yaqinida eslatma (geozona) ----------------
+
+    @Volatile private var pendingOpen: String? = null
+
+    fun openFromNotif(id: String) { pendingOpen = id; emit("__open") }
+
+    @JavascriptInterface
+    fun takeOpen(): String { val s = pendingOpen ?: return ""; pendingOpen = null; return s }
+
+    @JavascriptInterface
+    fun geoStatus(): String = JSONObject()
+        .put("fine", act.hasPerm(Manifest.permission.ACCESS_FINE_LOCATION))
+        .put("bg", act.hasPerm(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
+        .put("notif", act.hasPerm(Manifest.permission.POST_NOTIFICATIONS))
+        .toString()
+
+    /** Ruxsatlar ketma-ket: joylashuv → bildirishnoma → fondagi joylashuv («Har doim ruxsat berish»). */
+    @JavascriptInterface
+    fun geoPerms(id: String) {
+        act.runOnUiThread {
+            val done = { emit("__nb", id, "done", geoStatus()) }
+            val bg = {
+                if (act.hasPerm(Manifest.permission.ACCESS_BACKGROUND_LOCATION)) done()
+                else act.askPerms(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION)) { done() }
+            }
+            val notif = {
+                if (act.hasPerm(Manifest.permission.POST_NOTIFICATIONS)) bg()
+                else act.askPerms(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) { bg() }
+            }
+            if (act.hasPerm(Manifest.permission.ACCESS_FINE_LOCATION)) notif()
+            else act.askPerms(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) {
+                if (act.hasPerm(Manifest.permission.ACCESS_FINE_LOCATION)) notif() else done()
+            }
+        }
+    }
+
+    /** JSON: {on, r, items:[{id,title,lat,lng,text}]} — saqlaydi va geozonalarni qayta o'rnatadi. */
+    @JavascriptInterface
+    fun setGeofences(json: String): String {
+        GeoFence.save(act, json)
+        return GeoFence.register(act)
+    }
+
     /** Sahifa kutilayotgan ulashilgan ma'lumotni oladi (bir marta). */
     @JavascriptInterface
     fun takeShared(): String {
@@ -872,5 +927,123 @@ private class AacEnc(out: File, private val rate: Int) {
         try { codec.release() } catch (_: Exception) {}
         try { if (started) mux.stop() } catch (_: Exception) {}
         try { mux.release() } catch (_: Exception) {}
+    }
+}
+
+/** Geozonalar: obyekt atrofida aylana; ichiga kirilganda GeoReceiver bildirishnoma chiqaradi. */
+object GeoFence {
+    const val PREF = "geo"
+    private const val CH = "yaqin"
+
+    fun save(ctx: Context, json: String) { ctx.getSharedPreferences(PREF, 0).edit().putString("cfg", json).apply() }
+
+    fun cfg(ctx: Context): JSONObject? = try { JSONObject(ctx.getSharedPreferences(PREF, 0).getString("cfg", null) ?: return null) } catch (_: Exception) { null }
+
+    private fun pi(ctx: Context): PendingIntent = PendingIntent.getBroadcast(
+        ctx, 7, Intent(ctx, GeoReceiver::class.java).setAction("uz.daladaftari.GEOFENCE"),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+    )
+
+    private fun has(ctx: Context, p: String) = ctx.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
+
+    @SuppressLint("MissingPermission")
+    fun register(ctx: Context): String {
+        val client = LocationServices.getGeofencingClient(ctx)
+        val c = cfg(ctx)
+        val items = c?.optJSONArray("items")
+        val r = (c?.optDouble("r", 300.0) ?: 300.0).toFloat().coerceIn(100f, 2000f)
+        val list = ArrayList<Geofence>()
+        if (items != null) for (i in 0 until minOf(items.length(), 95)) {
+            try {
+                val o = items.getJSONObject(i)
+                list += Geofence.Builder()
+                    .setRequestId(o.getString("id"))
+                    .setCircularRegion(o.getDouble("lat"), o.getDouble("lng"), r)
+                    .setExpirationDuration(Geofence.NEVER_EXPIRE)
+                    .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)
+                    .setNotificationResponsiveness(60_000)
+                    .build()
+            } catch (_: Exception) {}
+        }
+        val status = when {
+            c == null || !c.optBoolean("on") -> "off"
+            !has(ctx, Manifest.permission.ACCESS_FINE_LOCATION) || !has(ctx, Manifest.permission.ACCESS_BACKGROUND_LOCATION) -> "perm"
+            list.isEmpty() -> "empty"
+            else -> "ok"
+        }
+        try {
+            client.removeGeofences(pi(ctx)).addOnCompleteListener {
+                if (status == "ok") try {
+                    client.addGeofences(GeofencingRequest.Builder().setInitialTrigger(0).addGeofences(list).build(), pi(ctx))
+                } catch (_: Exception) {}
+            }
+        } catch (_: Exception) { return "error" }
+        return if (status == "ok") "ok:" + list.size else status
+    }
+
+    fun notify(ctx: Context, o: JSONObject) {
+        if (!has(ctx, Manifest.permission.POST_NOTIFICATIONS)) return
+        val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+        nm.createNotificationChannel(NotificationChannel(CH, "Obyekt yaqinida eslatma", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Saqlangan obyektga yaqinlashganda eslatmalar"
+        })
+        val id = o.optString("id")
+        val title = o.optString("title").ifBlank { "Obyekt" }
+        val nid = id.hashCode()
+        val open = PendingIntent.getActivity(
+            ctx, nid, Intent(ctx, MainActivity::class.java).putExtra("openRec", id)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val lat = o.optDouble("lat"); val lng = o.optDouble("lng")
+        val nav = PendingIntent.getActivity(
+            ctx, nid + 1, Intent(Intent.ACTION_VIEW, Uri.parse("geo:$lat,$lng?q=$lat,$lng(" + Uri.encode(title) + ")")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val text = o.optString("text").ifBlank { "Obyekt ma'lumotlarini ko'rib chiqing." }
+        val icon = Icon.createWithResource(ctx, R.drawable.ic_launcher_monochrome)
+        val n = Notification.Builder(ctx, CH)
+            .setSmallIcon(icon)
+            .setContentTitle("📍 Yaqindasiz: $title")
+            .setContentText(text.lineSequence().firstOrNull() ?: text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setCategory(Notification.CATEGORY_REMINDER)
+            .setAutoCancel(true)
+            .setContentIntent(open)
+            .addAction(Notification.Action.Builder(icon, "Yo'l ko'rsatish", nav).build())
+            .addAction(Notification.Action.Builder(icon, "Ochish", open).build())
+            .build()
+        try { nm.notify(nid, n) } catch (_: SecurityException) {}
+    }
+}
+
+/** Geozonaga kirish hodisasi → bildirishnoma (bir obyekt uchun 4 soatda ko'pi bilan bir marta). */
+class GeoReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val ev = GeofencingEvent.fromIntent(intent) ?: return
+        if (ev.hasError() || ev.geofenceTransition != Geofence.GEOFENCE_TRANSITION_ENTER) return
+        val cfg = GeoFence.cfg(ctx) ?: return
+        if (!cfg.optBoolean("on")) return
+        val items = cfg.optJSONArray("items") ?: return
+        val prefs = ctx.getSharedPreferences(GeoFence.PREF, 0)
+        val now = System.currentTimeMillis()
+        ev.triggeringGeofences?.forEach { g ->
+            val id = g.requestId
+            var o: JSONObject? = null
+            for (i in 0 until items.length()) { val x = items.optJSONObject(i); if (x?.optString("id") == id) { o = x; break } }
+            val item = o ?: return@forEach
+            if (now - prefs.getLong("t_$id", 0L) < 4 * 3_600_000L) return@forEach
+            prefs.edit().putLong("t_$id", now).apply()
+            GeoFence.notify(ctx, item)
+        }
+    }
+}
+
+/** Telefon qayta yoqilganda yoki ilova yangilanganda geozonalarni tiklash. */
+class GeoBoot : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            try { GeoFence.register(ctx) } catch (_: Exception) {}
+        }
     }
 }
