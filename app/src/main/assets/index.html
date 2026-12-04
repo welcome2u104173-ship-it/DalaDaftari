@@ -193,6 +193,13 @@ label.f .in{margin-top:4px}
   </div>
 
   <div class="sec">
+    <h3><svg><use href="#i-mic"/></svg>Ovozli yozuvlar</h3>
+    <div class="bar"><button class="btn sup" id="vrNew"><svg><use href="#i-mic"/></svg>Ovoz yozish</button></div>
+    <div id="voices"></div>
+    <p class="note">Obyektda gapirib, audio holida saqlang. Keyin uni AI orqali matnga aylantirish mumkin.</p>
+  </div>
+
+  <div class="sec">
     <h3><svg><use href="#i-mic"/></svg>Izoh (ovoz yoki matn)</h3>
     <div class="bar">
       <button class="btn mic" id="micBtn" hidden><svg><use href="#i-mic"/></svg><span>Gapirish</span></button>
@@ -269,9 +276,9 @@ label.f .in{margin-top:4px}
 .hero{width:100%;height:190px;object-fit:cover;border-radius:18px;display:block;margin-bottom:12px}
 .info{background:var(--card);border-radius:18px;padding:4px 14px;box-shadow:var(--shadow);margin:12px 0}
 .info .dl{margin:8px 0}
-.qa{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0}
-.qab{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:4px 0;font-size:12.5px;font-weight:600;color:var(--ink);text-decoration:none;cursor:pointer}
-.qab span{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;color:#fff;box-shadow:0 4px 12px rgba(10,40,52,.16)}
+.qa{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin:12px -6px}
+.qab{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:4px 0;font-size:12px;letter-spacing:-.01em;white-space:nowrap;font-weight:600;color:var(--ink);text-decoration:none;cursor:pointer}
+.qab span{width:50px;height:50px;border-radius:17px;display:grid;place-items:center;color:#fff;box-shadow:0 4px 12px rgba(10,40,52,.16)}
 .qab svg{width:24px;height:24px}
 .qab:active span{transform:scale(.94)}
 .blk{background:var(--card);border-radius:18px;padding:12px 14px;box-shadow:var(--shadow);margin:12px 0}
@@ -305,6 +312,21 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div class="toast" id="toast" role="status"></div>
 <style>
+.vrw{position:fixed;inset:0;z-index:31;background:rgba(5,15,20,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center}
+.vrw[hidden]{display:none}
+.vrw>div{background:var(--bg);width:100%;max-width:760px;border-radius:24px 24px 0 0;padding:20px 20px calc(22px + env(safe-area-inset-bottom));text-align:center;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.vrst{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:#e5342a;font-size:15px}
+.vrst i{width:10px;height:10px;border-radius:50%;background:#e5342a;animation:vrp 1.1s infinite}
+@keyframes vrp{50%{opacity:.25}}
+.vrw.paused .vrst{color:var(--mute)}.vrw.paused .vrst i{background:var(--mute);animation:none}
+.vrt{font:800 56px/1 Archivo,"SamsungOne",sans-serif;font-variant-numeric:tabular-nums;margin:10px 0 14px;letter-spacing:-.02em}
+.vbars{display:flex;align-items:center;justify-content:center;gap:3px;height:60px;margin-bottom:20px}
+.vbars i{width:5px;border-radius:3px;background:var(--acc);height:6%;transition:height .08s}
+.vrw.paused .vbars i{background:var(--line)}
+.vrb{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;margin-bottom:10px}
+.vrstop{width:78px;height:78px;border-radius:50%;border:0;background:#e5342a;display:grid;place-items:center;box-shadow:0 0 0 8px color-mix(in srgb,#e5342a 18%,transparent);cursor:pointer}
+.vrstop span{width:26px;height:26px;border-radius:6px;background:#fff}
+.vrstop:active{transform:scale(.95)}
 .skw{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column}
 .skbar{display:flex;flex-wrap:wrap;gap:8px 6px;align-items:center;padding:8px;border-bottom:1px solid var(--line)}
 #skColors{flex:none}
@@ -318,6 +340,13 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .skc canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .skhint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:12px;color:#5a6670;background:rgba(255,255,255,.85);padding:4px 10px;border-radius:99px;pointer-events:none}
 </style>
+<div class="vrw" id="vrw" hidden><div>
+  <span class="vrst"><i></i><span id="vrState">Yozilmoqda</span></span>
+  <div class="vrt" id="vrT">0:00</div>
+  <div class="vbars" id="vrBars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="vrb"><button class="btn ghost" id="vrX">Bekor qilish</button><button class="vrstop" id="vrStop" aria-label="To'xtatish va saqlash"><span></span></button><button class="btn" id="vrP">Pauza</button></div>
+  <p class="note" style="margin:0">Qizil tugma — to'xtatib saqlash. Yozish paytida ekran o'chmaydi; ilovadan chiqsangiz, yozuv avtomatik saqlanadi.</p>
+</div></div>
 <div class="skw" id="skw" hidden>
   <div class="skbar">
     <button class="skb" id="skCancel" aria-label="Bekor qilish">✕</button>
@@ -397,7 +426,7 @@ function renderList(){
   $('#list').innerHTML=L.length?L.map(r=>{const iss=check(r,recs),nb=iss.filter(i=>i.sev==='b').length,nw=iss.filter(i=>i.sev==='w').length,t=totStr(totals(r.measures||[]));
     return `<button class="card" data-id="${esc(r.id)}">${(r.photos?.[0]||r.sketches?.[0]?.img)?`<img class="thumb" src="${esc(r.photos?.[0]||r.sketches[0].img)}" alt="">`:`<span class="thumb"><svg><use href="#i-cam"/></svg></span>`}
     <span><h3>${esc(r.title||'Nomsiz')}</h3><span class="meta">${stPill(r.state)} ${esc(r.type)} · ${esc(fdate(r.createdAt))}</span>
-    <span class="tags">${r.sample?'<span class="tag s">Namuna</span>':''}${r.gps?'<span class="tag">GPS</span>':''}${r.photos?.length?`<span class="tag">${r.photos.length} rasm</span>`:''}${r.sketches?.length?`<span class="tag">✏ ${r.sketches.length}</span>`:''}${r.calls?.length?`<span class="tag">📞 ${r.calls.length}</span>`:''}${(r.msgs?.length||r.audios?.length)?`<span class="tag">✈ ${(r.msgs?.length||0)+(r.audios?.length||0)}</span>`:''}${t?`<span class="tag">${esc(t)}</span>`:''}${nb?`<span class="tag b">${nb} xato</span>`:''}${nw?`<span class="tag w">${nw} ogohl.</span>`:''}</span></span></button>`}).join('')
+    <span class="tags">${r.sample?'<span class="tag s">Namuna</span>':''}${r.gps?'<span class="tag">GPS</span>':''}${r.photos?.length?`<span class="tag">${r.photos.length} rasm</span>`:''}${r.sketches?.length?`<span class="tag">✏ ${r.sketches.length}</span>`:''}${r.voices?.length?`<span class="tag">🎙 ${r.voices.length}</span>`:''}${r.calls?.length?`<span class="tag">📞 ${r.calls.length}</span>`:''}${(r.msgs?.length||r.audios?.length)?`<span class="tag">✈ ${(r.msgs?.length||0)+(r.audios?.length||0)}</span>`:''}${t?`<span class="tag">${esc(t)}</span>`:''}${nb?`<span class="tag b">${nb} xato</span>`:''}${nw?`<span class="tag w">${nw} ogohl.</span>`:''}</span></span></button>`}).join('')
     :`<div class="empty">${recs.length?'Hech narsa topilmadi.':'<svg style="width:56px;height:56px;color:var(--sup);opacity:.6"><use href="#i-list"/></svg><p>Hali yozuv yo\'q.</p><a class="btn pri" href="#yangi">Birinchi obyektni qo\'shish</a>'}</div>`;
 }
 $('#q').addEventListener('input',renderList);
@@ -418,6 +447,7 @@ function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=chec
     <button class="qab" data-a="nav" ${canNav?'':'disabled style="opacity:.55"'}><span style="background:#0f7f9e"><svg><use href="#i-nav"/></svg></span>Yo'l</button>
     <button class="qab" data-a="dial" ${ph0?'':'disabled style="opacity:.55"'}><span style="background:#15803d"><svg><use href="#i-phone"/></svg></span>Qo'ng'iroq</button>
     ${tl?`<a class="qab" href="${esc(tl)}" target="_blank" rel="noopener"><span style="background:#229ed9"><svg><use href="#i-tg"/></svg></span>Telegram</a>`:`<button class="qab" disabled style="opacity:.55"><span style="background:#229ed9"><svg><use href="#i-tg"/></svg></span>Telegram</button>`}
+    <button class="qab" data-a="vrec"><span style="background:#e5342a"><svg><use href="#i-mic"/></svg></span>Ovoz</button>
     <button class="qab" data-a="sknew"><span style="background:#6d28d9"><svg><use href="#i-pen"/></svg></span>Eskiz</button>
     <button class="qab" data-a="share"><span style="background:var(--acc)"><svg><use href="#i-ai"/></svg></span>AI'ga</button>
   </div>
@@ -427,6 +457,7 @@ function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=chec
   ${ms.length?`<div class="blk"><h3 class="h3s">O'lchovlar</h3><table><thead><tr><th>Element</th><th class="n">U×E×B</th><th class="n">Soni</th><th class="n">Natija</th></tr></thead><tbody>${ms.map(m=>{const c=calc(m);return`<tr><td>${esc(m.n||'—')}</td><td class="n">${esc([m.l,m.w,m.h].filter(x=>x!==''&&x!=null).join('×')||'—')}</td><td class="n">${esc(m.q||1)}</td><td class="n">${c.u?fmt(c.v)+' '+c.u:'—'}</td></tr>`}).join('')}</tbody></table><p class="meta" style="margin-bottom:0">Jami: ${esc(totStr(totals(ms))||'—')}</p></div>`:''}
   ${r.photos?.length>1?`<div class="blk"><h3 class="h3s">Rasmlar</h3><div class="ph">${r.photos.map((p,i)=>`<div><img src="${esc(p)}" alt="Obyekt rasmi" data-a="skphoto" data-i="${i}"></div>`).join('')}</div></div>`:''}
   ${(r.sketches||[]).length?`<div class="blk"><h3 class="h3s">Eskizlar</h3><div class="ph">${r.sketches.map((k,i)=>`<div><img src="${esc(k.img)}" alt="Eskiz ${i+1}" data-a="skedit" data-i="${i}"></div>`).join('')}</div></div>`:''}
+  ${(r.voices||[]).length?`<div class="blk"><h3 class="h3s">Ovozli yozuvlar</h3>${voiceHtml(r.voices,'rec')}<div class="bar" style="margin:8px 0 0"><button class="btn sup" data-a="vrec"><svg><use href="#i-mic"/></svg>Yana yozish</button></div></div>`:''}
   ${(h=>h.trim()?`<div class="blk">${h}</div>`:'')(callsHtml(r))}
   ${(h=>h.trim()?`<div class="blk">${h}</div>`:'')(tgHtml(r))}
   ${r.notes?`<div class="blk"><h3 class="h3s">Izoh</h3><p style="white-space:pre-wrap;margin-bottom:0">${esc(r.notes)}</p></div>`:''}
@@ -455,6 +486,11 @@ function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=chec
     if(a==='msgdel'){r.msgs.splice(ci,1);await store.put(r);openRec(r.id)}
     if(a==='autr'&&au){if(NATIVE)Android.shareDataToAi(au.data,au.name||'ovozli_xabar.ogg',trPrompt(r,{date:au.date||Date.now()}));toast('Gemini\'ni tanlang. Javobni nusxalab «Matnni qo\'yish»ni bosing')}
     if(a==='aupaste'&&au){const t=(NATIVE?Android.readClipboard():await navigator.clipboard.readText().catch(()=>'')).trim();if(!t){toast('Xotira bo\'sh');return}au.text=t;await store.put(r);openRec(r.id)}
+    const vv=(r.voices||[])[ci];
+    if(a==='vrec')openRecorder(async v=>{(r.voices=r.voices||[]).push(v);r.updatedAt=Date.now();await store.put(r);renderList();openRec(r.id);toast('Ovozli yozuv saqlandi')});
+    if(a==='vtr'&&vv){if(NATIVE)Android.shareDataToAi(vv.data,'ovozli_yozuv.'+vExt(vv.mime||vv.data.slice(5,40)),vPrompt(r,vv));toast('Gemini\'ni tanlang. Javobni nusxalab «Matnni qo\'yish»ni bosing')}
+    if(a==='vpaste'&&vv){const t=(NATIVE?Android.readClipboard():await navigator.clipboard.readText().catch(()=>'')).trim();if(!t){toast('Xotira bo\'sh');return}vv.text=t;await store.put(r);openRec(r.id)}
+    if(a==='vdel'&&vv){const b=e.target.closest('[data-a]');if(b.dataset.sure){r.voices.splice(ci,1);await store.put(r);renderList();openRec(r.id)}else{b.dataset.sure=1;b.textContent='Rostdan? Yana bosing'}}
     if(a==='audel'&&au){r.audios.splice(ci,1);await store.put(r);openRec(r.id)}
     const skSaveRec=async(k,i)=>{r.sketches=r.sketches||[];if(i==null)r.sketches.push(k);else r.sketches[i]=k;r.updatedAt=Date.now();await store.put(r);renderList();openRec(r.id);toast('Eskiz saqlandi')};
     if(a==='sknew')openSketch({},k=>skSaveRec(k));
@@ -464,12 +500,12 @@ function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=chec
 
 /* ---------- form ---------- */
 let draft=null,editing=false;
-const blank=()=>({id:uid(),title:'',type:TYPES[0],state:STATES[0],person:'',phone:'',tg:'',address:'',notes:'',gps:null,measures:[{n:'',l:'',w:'',h:'',q:''}],photos:[],sketches:[]});
+const blank=()=>({id:uid(),title:'',type:TYPES[0],state:STATES[0],person:'',phone:'',tg:'',address:'',notes:'',gps:null,measures:[{n:'',l:'',w:'',h:'',q:''}],photos:[],sketches:[],voices:[]});
 $('#f-type').innerHTML=TYPES.map(t=>`<option>${esc(t)}</option>`).join('');
 $('#f-state').innerHTML=STATES.map(t=>`<option>${esc(t)}</option>`).join('');
 const F=['title','type','state','person','phone','tg','address','notes'];
 function fillForm(){F.forEach(k=>$('#f-'+k).value=draft[k]||'');$('#f-lat').value=draft.gps?.lat??'';$('#f-lng').value=draft.gps?.lng??'';
-  $('#formTitle').textContent=editing?'Yozuvni tahrirlash':'Yangi yozuv';showGps();renderMeasures();renderPhotos();renderSketches()}
+  $('#formTitle').textContent=editing?'Yozuvni tahrirlash':'Yangi yozuv';showGps();renderMeasures();renderPhotos();renderSketches();renderVoices()}
 F.forEach(k=>$('#f-'+k).addEventListener('input',e=>{draft[k]=e.target.value;if(k==='address')draft.addrAuto=false}));
 function startEdit(r){draft=JSON.parse(JSON.stringify(r));editing=true;fillForm();location.hash='yangi';if(location.hash==='#yangi')route()}
 function showGps(){$('#gpsVal').textContent=draft.gps?`${fmt(draft.gps.lat)}, ${fmt(draft.gps.lng)}${draft.gps.acc?' (±'+Math.round(draft.gps.acc)+' m)':''}`:'Hali olinmagan'}
@@ -506,6 +542,57 @@ function renderSketches(){$('#sketches').innerHTML=(draft.sketches||[]).map((k,i
 $('#skNew').addEventListener('click',()=>openSketch({},k=>{(draft.sketches=draft.sketches||[]).push(k);renderSketches()}));
 $('#sketches').addEventListener('click',e=>{const d=e.target.closest('[data-skdel]');if(d){draft.sketches.splice(+d.dataset.skdel,1);renderSketches();return}
   const im=e.target.closest('[data-sk]');if(im){const i=+im.dataset.sk;openSketch(draft.sketches[i],k=>{draft.sketches[i]=k;renderSketches()})}});
+
+/* ---------- Ovoz yozish ---------- */
+const VMIME=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/webm'].find(t=>{try{return window.MediaRecorder&&MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
+const vExt=m=>/mp4|aac|m4a/.test(m||'')?'m4a':/ogg/.test(m||'')?'ogg':'webm';
+const fdur=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const keepScreen=on=>{try{NATIVE&&Android.keepScreen&&Android.keepScreen(!!on)}catch(e){}};
+let vr=null;
+async function openRecorder(onDone){
+  if(vr)return;
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Bu qurilmada ovoz yozib bo\'lmaydi');return}
+  if(NATIVE&&(live||spWant)){spWant=false;try{Android.speechStop()}catch(e){}setLive(false)}
+  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){toast('Mikrofonga ruxsat berilmadi');return}
+  const w=$('#vrw'),bars=[...w.querySelectorAll('.vbars i')],lv=bars.map(()=>.06);
+  let mr;try{mr=new MediaRecorder(st,VMIME?{mimeType:VMIME,audioBitsPerSecond:48000}:{})}catch(e){mr=new MediaRecorder(st)}
+  const ch=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+  let ac,an;try{ac=new AudioContext();an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(st).connect(an)}catch(e){}
+  const buf=new Uint8Array(1024);const t0=Date.now();let paused=0,pAt=0,raf=0,last=0;
+  const el=()=>((mr.state==='paused'?pAt:Date.now())-t0-paused)/1000;
+  const tick=ts=>{$('#vrT').textContent=fdur(el());
+    if(an&&mr.state==='recording'&&ts-last>70){last=ts;an.getByteTimeDomainData(buf);let m=0;for(let i=0;i<buf.length;i++){const d=Math.abs(buf[i]-128);if(d>m)m=d}
+      lv.push(Math.max(.06,Math.min(1,m/70)));lv.shift();bars.forEach((b,i)=>b.style.height=(lv[i]*100).toFixed(0)+'%')}
+    if(el()>=1800)stop();raf=requestAnimationFrame(tick)};
+  const stop=(cancel)=>{if(!vr||mr.state==='inactive')return;vr.cancel=!!cancel;mr.stop()};
+  vr={mr,stop,cancel:false,pause(){if(mr.state!=='recording')return;mr.pause();pAt=Date.now()},resume(){if(mr.state!=='paused')return;paused+=Date.now()-pAt;mr.resume()}};
+  mr.onstop=async()=>{cancelAnimationFrame(raf);st.getTracks().forEach(t=>t.stop());try{ac&&ac.close()}catch(e){}
+    w.hidden=true;w.classList.remove('paused');keepScreen(false);const dur=el(),c=vr.cancel;vr=null;
+    if(c||!ch.length||dur<0.8){if(!c)toast('Yozuv juda qisqa');return}
+    const blob=new Blob(ch,{type:(mr.mimeType||VMIME||'audio/webm').split(';')[0]});
+    const data=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(blob)});
+    onDone({data,date:Date.now(),dur:Math.round(dur),mime:blob.type,text:''})};
+  $('#vrState').textContent='Yozilmoqda';$('#vrP').textContent='Pauza';$('#vrT').textContent='0:00';bars.forEach(b=>b.style.height='6%');
+  w.hidden=false;keepScreen(true);mr.start(1000);raf=requestAnimationFrame(tick);
+}
+$('#vrStop').addEventListener('click',()=>vr&&vr.stop());
+$('#vrX').addEventListener('click',()=>vr&&vr.stop(true));
+$('#vrP').addEventListener('click',()=>{if(!vr)return;const m=vr.mr,w=$('#vrw');
+  if(m.state==='recording'){vr.pause();w.classList.add('paused');$('#vrState').textContent='Pauza';$('#vrP').textContent='Davom etish'}
+  else if(m.state==='paused'){vr.resume();w.classList.remove('paused');$('#vrState').textContent='Yozilmoqda';$('#vrP').textContent='Pauza'}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&vr)vr.stop()});
+const voiceHtml=(V,ctx)=>V.map((v,i)=>`<div class="call"><div class="callh"><b>🎙 Ovozli yozuv ${i+1}</b><span class="meta">${esc(fdate(v.date))} · ${fdur(v.dur)}</span></div>
+  <audio controls preload="metadata" src="${esc(v.data)}"></audio>
+  ${ctx==='rec'?`<div class="bar">${NATIVE?`<button class="btn" data-a="vtr" data-i="${i}">Matnga aylantirish (AI)</button>`:''}<button class="btn" data-a="vpaste" data-i="${i}">Matnni qo'yish</button><button class="btn ghost" data-a="vdel" data-i="${i}">O'chirish</button></div>`
+   :`<div class="bar"><button class="btn ghost" data-vdel="${i}">O'chirish</button></div>`}
+  ${v.text?`<div class="tr">${esc(v.text)}</div>`:''}</div>`).join('');
+const vPrompt=(r,v)=>`Ilova qilingan audio — qurilish muhandisining obyektdagi ovozli izohi. Obyekt: ${r.title||''}${r.address?', '+r.address:''}. Sana: ${fdate(v.date)}.
+1) Audioni so'zma-so'z matnga aylantiring (o'zbek tilida, lotin yozuvida; boshqa tilda gapirilgan bo'lsa — o'sha tilda).
+2) So'ng 3–5 bandda qisqa xulosa: aniqlangan nuqsonlar, o'lchamlar va raqamlar, qilinishi kerak bo'lgan ishlar.`;
+function renderVoices(){$('#voices').innerHTML=voiceHtml(draft.voices||[],'form')}
+$('#vrNew').addEventListener('click',()=>openRecorder(v=>{(draft.voices=draft.voices||[]).push(v);renderVoices();toast('Ovozli yozuv qo\'shildi')}));
+$('#voices').addEventListener('click',e=>{const d=e.target.closest('[data-vdel]');if(!d)return;if(d.dataset.sure){draft.voices.splice(+d.dataset.vdel,1);renderVoices()}else{d.dataset.sure=1;d.textContent='Rostdan? Yana bosing'}});
 
 $('#saveBtn').addEventListener('click',async()=>{if(!draft.title.trim()){toast('Obyekt nomini kiriting');$('#f-title').focus();return}
   draft.measures=draft.measures.filter(m=>m.n||m.l||m.w||m.h||m.q);
@@ -585,7 +672,7 @@ const aiReady=()=>NATIVE?nano==='available':!!sample;
 const nbWait={};
 window.__nb=(id,ev,data)=>{const w=nbWait[id];if(!w)return;if(ev==='progress'){w.onp&&w.onp(+data||0);return}delete nbWait[id];ev==='done'?w.res(data):w.rej(new Error(data||'xato'))};
 const nCall=(fn,args,onp)=>new Promise((res,rej)=>{const id=uid();nbWait[id]={res,rej,onp};curJob=id;try{Android[fn](id,...args)}catch(e){delete nbWait[id];rej(e)}});
-const brief=r=>({id:r.id,nomi:r.title,turi:r.type,holati:r.state,masul:r.person,telefon:r.phone,manzil:r.address,gps:r.gps?{lat:r.gps.lat,lng:r.gps.lng,aniqlik_m:r.gps.acc}:null,sana:fdate(r.createdAt),olchovlar:(r.measures||[]).map(m=>({element:m.n,uzunlik:m.l,en:m.w,balandlik:m.h,soni:m.q,natija:(c=>c.u?fmt(c.v)+' '+c.u:'')(calc(m))})),rasmlar_soni:r.photos?.length||0,eskizlar_soni:r.sketches?.length||0,izoh:r.notes,yozishmalar:[...(r.msgs||[]).map(m=>m.text),...(r.audios||[]).map(a=>a.text),...(r.calls||[]).map(c=>c.text)].filter(Boolean).join(' | ').slice(0,700),avtomatik_topilmalar:check(r,recs).map(i=>sevTxt[i.sev]+': '+i.msg)});
+const brief=r=>({id:r.id,nomi:r.title,turi:r.type,holati:r.state,masul:r.person,telefon:r.phone,manzil:r.address,gps:r.gps?{lat:r.gps.lat,lng:r.gps.lng,aniqlik_m:r.gps.acc}:null,sana:fdate(r.createdAt),olchovlar:(r.measures||[]).map(m=>({element:m.n,uzunlik:m.l,en:m.w,balandlik:m.h,soni:m.q,natija:(c=>c.u?fmt(c.v)+' '+c.u:'')(calc(m))})),rasmlar_soni:r.photos?.length||0,eskizlar_soni:r.sketches?.length||0,izoh:r.notes,yozishmalar:[...(r.msgs||[]).map(m=>m.text),...(r.voices||[]).map(v=>v.text),...(r.audios||[]).map(a=>a.text),...(r.calls||[]).map(c=>c.text)].filter(Boolean).join(' | ').slice(0,700),avtomatik_topilmalar:check(r,recs).map(i=>sevTxt[i.sev]+': '+i.msg)});
 const toBlob=d=>{const[h,b]=d.split(',');const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:h.slice(5).split(';')[0]})};
 const ROLE='Siz tajribali qurilish muhandisi va texnik nazorat mutaxassisisiz. Dala daftaridagi obyekt yozuvlarini tekshirasiz. Faqat o\'zbek tilida (lotin yozuvi), aniq va amaliy yozing.';
 const parseJ=t=>{t=String(t||'').replace(/```(json)?/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('json');return JSON.parse(t.slice(a,b+1))};
@@ -756,7 +843,7 @@ Jami: ${totStr(totals(r.measures||[]))||'—'}
 Izoh: ${r.notes||'—'}
 Rasmlar: ${r.photos?.length||0} ta, eskizlar: ${r.sketches?.length||0} ta
 Avtomatik tekshiruv topilmalari:
-${iss||'—'}${(r.msgs||[]).length?'\nYozishmalar (Telegram):\n'+r.msgs.map(m=>`[${fdate(m.date)}] ${m.text}`).join('\n'):''}${(r.audios||[]).some(a=>a.text)?'\nOvozli xabarlar matni:\n'+r.audios.filter(a=>a.text).map(a=>a.text).join('\n\n'):''}${(r.calls||[]).some(c=>c.text)?'\nBuyurtmachi bilan suhbatlar:\n'+r.calls.filter(c=>c.text).map(c=>`[${fdate(c.date)}]\n${c.text}`).join('\n\n'):''}`}
+${iss||'—'}${(r.msgs||[]).length?'\nYozishmalar (Telegram):\n'+r.msgs.map(m=>`[${fdate(m.date)}] ${m.text}`).join('\n'):''}${(r.voices||[]).some(v=>v.text)?'\nOvozli izohlar matni:\n'+r.voices.filter(v=>v.text).map(v=>v.text).join('\n\n'):''}${(r.audios||[]).some(a=>a.text)?'\nOvozli xabarlar matni:\n'+r.audios.filter(a=>a.text).map(a=>a.text).join('\n\n'):''}${(r.calls||[]).some(c=>c.text)?'\nBuyurtmachi bilan suhbatlar:\n'+r.calls.filter(c=>c.text).map(c=>`[${fdate(c.date)}]\n${c.text}`).join('\n\n'):''}`}
 const aiAsk=(many,img)=>`Siz tajribali qurilish muhandisi va texnik nazorat mutaxassisisiz. Quyidagi ${many?'dala yozuvlarini':'dala yozuvini'}${img?' va ilova qilingan rasmlarni':''} tekshiring:
 1) Xatolar va shubhali ma'lumotlar (o'lchov birliklari adashishi, imkonsiz qiymatlar, qarama-qarshiliklar, yetishmayotgan ma'lumot).
 2) ${many?'Har bir obyekt':'Obyekt'} holati bahosi va xavf darajasi (past / o'rta / yuqori).
@@ -857,7 +944,7 @@ function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.sl
   VIEWS.forEach(x=>{$('#v-'+x).classList.toggle('on',x===v)});document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
   if(v==='tahlil')renderStats();if(v==='yozuvlar')renderList();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
-window.dalaBack=()=>{if(!$('#skw').hidden){closeSketch();return true}if(sheet.classList.contains('on')){sheet.classList.remove('on');return true}if((location.hash||'#yozuvlar')!=='#yozuvlar'){location.hash='yozuvlar';return true}return false};
+window.dalaBack=()=>{if(vr){vr.stop();return true}if(!$('#skw').hidden){closeSketch();return true}if(sheet.classList.contains('on')){sheet.classList.remove('on');return true}if((location.hash||'#yozuvlar')!=='#yozuvlar'){location.hash='yozuvlar';return true}return false};
 const renderAll=()=>{renderList();if($('#v-tahlil').classList.contains('on'))renderStats()};
 const net=()=>{$('#netDot').classList.toggle('off',!navigator.onLine);$('#netTxt').textContent=navigator.onLine?'Onlayn':'Oflayn'};
 addEventListener('online',net);addEventListener('offline',net);
