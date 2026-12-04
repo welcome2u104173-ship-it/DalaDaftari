@@ -36,6 +36,8 @@ button{cursor:pointer}
 <symbol id="i-ai" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></symbol>
 <symbol id="i-nav" viewBox="0 0 24 24"><path fill="currentColor" d="M21 3L3 10.5l7.2 2.3L12.5 20z"/></symbol>
 <symbol id="i-pen" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></symbol>
+<symbol id="i-done" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M4 12.5l5 5L20 6.5"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12h-1"/></symbol>
 <symbol id="i-contact" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6zM4 7h3M4 12h3M4 17h3"/><circle cx="13" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M8.8 17c.7-2.2 2.3-3.3 4.2-3.3s3.5 1.1 4.2 3.3"/></symbol>
 <symbol id="i-phone" viewBox="0 0 24 24"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></symbol>
 <symbol id="i-tg" viewBox="0 0 24 24"><path fill="currentColor" d="M21.5 4.2 2.9 11.4c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.7c.3-1.3-.5-1.9-1.5-1.5zM8.9 14.1l9.6-6.1-7.6 7.4-.3 3.3z"/></symbol>
@@ -92,6 +94,14 @@ textarea.in{min-height:110px;resize:vertical}
 .empty{text-align:center;padding:48px 16px;color:var(--mute)}
 div.f{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-bottom:10px}div.f .in{color:var(--ink)}
 .telrow{display:flex;gap:6px;margin-top:4px}.telrow .in{flex:1}.telpick{flex:none;width:48px;min-height:46px;padding:0;color:var(--sup)}.telpick svg{width:24px;height:24px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:color-mix(in srgb,var(--line) 55%,transparent);padding:4px;border-radius:14px;margin-bottom:10px}
+.seg button{border:0;background:none;border-radius:11px;min-height:40px;font-weight:600;font-size:15px;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:6px}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(10,40,52,.12)}
+.seg b{font-size:12px;min-width:22px;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--sup) 14%,transparent);color:var(--sup)}
+.card.arch{opacity:.92}.card.arch .thumb{filter:grayscale(.5)}
+.donebar{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,#15803d 10%,var(--card));border:1px solid color-mix(in srgb,#15803d 30%,transparent);border-radius:16px;padding:10px 12px;margin:12px 0;font-size:14.5px}
+.donebar svg{width:22px;height:22px;color:#15803d;flex:none}
+.btn.ok{background:#15803d;color:#fff;border-color:#15803d}
 .chk{display:flex;align-items:center;gap:10px;font-size:15px;margin-top:10px}.chk input{width:22px;height:22px;accent-color:var(--sup)}
 .geoc{background:var(--card);border-radius:18px;padding:14px;box-shadow:var(--shadow);margin:14px 0 4px}
 .geoc .row{display:flex;align-items:center;gap:10px}
@@ -110,6 +120,7 @@ div.f{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-bott
 <main class="wrap">
 <section class="view" id="v-yozuvlar">
   <div class="upd" id="updBar" hidden><span id="updTxt">Yangi versiya tayyor</span><button class="btn pri" id="updBtn">Yangilash</button></div>
+  <div class="seg" id="seg"><button class="on" data-arch="0">Faol ishlar <b id="nAct">0</b></button><button data-arch="1">Arxiv <b id="nArc">0</b></button></div>
   <div class="bar"><input class="in" id="q" type="search" placeholder="Qidirish: nom, manzil, izoh…" style="flex:1"></div>
   <div class="chips" id="fchips"></div>
   <div id="list"></div>
@@ -443,19 +454,23 @@ const STC={'Yangi qurilish':'#2563eb','Ish jarayonida':'#0f7f9e','Ta\'mirlash ke
 const stPill=st=>{const c=STC[st]||'#5a6670';return`<span class="pill" style="color:${c};background:color-mix(in srgb,${c} 13%,transparent)">${esc(st)}</span>`};
 
 /* ---------- list view ---------- */
-let filt='Hammasi';
+let filt='Hammasi',showArch=false;
+const isArch=r=>r.state==='Tugallangan';
 function renderList(){
   $('#fchips').innerHTML=['Hammasi',...TYPES,'Xatolik bor'].map(t=>`<button class="fchip${t===filt?' on':''}" data-f="${esc(t)}">${esc(t)}</button>`).join('');
   const q=$('#q').value.trim().toLowerCase();
-  const L=recs.filter(r=>(filt==='Hammasi'||r.type===filt||(filt==='Xatolik bor'&&check(r,recs).some(i=>i.sev==='b')))&&(!q||[r.title,r.address,r.notes,r.person].join(' ').toLowerCase().includes(q)));
+  const nArc=recs.filter(isArch).length;$('#nArc').textContent=nArc;$('#nAct').textContent=recs.length-nArc;
+  document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',(b.dataset.arch==='1')===showArch));
+  const L=recs.filter(r=>isArch(r)===showArch).sort((a,b)=>showArch?(b.doneAt||b.updatedAt||0)-(a.doneAt||a.updatedAt||0):0).filter(r=>(filt==='Hammasi'||r.type===filt||(filt==='Xatolik bor'&&check(r,recs).some(i=>i.sev==='b')))&&(!q||[r.title,r.address,r.notes,r.person].join(' ').toLowerCase().includes(q)));
   $('#list').innerHTML=L.length?L.map(r=>{const iss=check(r,recs),nb=iss.filter(i=>i.sev==='b').length,nw=iss.filter(i=>i.sev==='w').length,t=totStr(totals(r.measures||[]));
-    return `<button class="card" data-id="${esc(r.id)}">${(r.photos?.[0]||r.sketches?.[0]?.img)?`<img class="thumb" src="${esc(r.photos?.[0]||r.sketches[0].img)}" alt="">`:`<span class="thumb"><svg><use href="#i-cam"/></svg></span>`}
-    <span><h3>${esc(r.title||'Nomsiz')}</h3><span class="meta">${stPill(r.state)} ${esc(r.type)} · ${esc(fdate(r.createdAt))}</span>
+    return `<button class="card${isArch(r)?' arch':''}" data-id="${esc(r.id)}">${(r.photos?.[0]||r.sketches?.[0]?.img)?`<img class="thumb" src="${esc(r.photos?.[0]||r.sketches[0].img)}" alt="">`:`<span class="thumb"><svg><use href="#i-cam"/></svg></span>`}
+    <span><h3>${esc(r.title||'Nomsiz')}</h3><span class="meta">${isArch(r)?`${stPill(r.state)} ${esc(r.type)} · ✓ ${esc(fdate(r.doneAt||r.updatedAt||r.createdAt))}`:`${stPill(r.state)} ${esc(r.type)} · ${esc(fdate(r.createdAt))}`}</span>
     <span class="tags">${r.sample?'<span class="tag s">Namuna</span>':''}${r.gps?'<span class="tag">GPS</span>':''}${r.photos?.length?`<span class="tag">${r.photos.length} rasm</span>`:''}${r.sketches?.length?`<span class="tag">✏ ${r.sketches.length}</span>`:''}${r.voices?.length?`<span class="tag">🎙 ${r.voices.length}</span>`:''}${r.calls?.length?`<span class="tag">📞 ${r.calls.length}</span>`:''}${(r.msgs?.length||r.audios?.length)?`<span class="tag">✈ ${(r.msgs?.length||0)+(r.audios?.length||0)}</span>`:''}${t?`<span class="tag">${esc(t)}</span>`:''}${nb?`<span class="tag b">${nb} xato</span>`:''}${nw?`<span class="tag w">${nw} ogohl.</span>`:''}</span></span></button>`}).join('')
-    :`<div class="empty">${recs.length?'Hech narsa topilmadi.':'<svg style="width:56px;height:56px;color:var(--sup);opacity:.6"><use href="#i-list"/></svg><p>Hali yozuv yo\'q.</p><a class="btn pri" href="#yangi">Birinchi obyektni qo\'shish</a>'}</div>`;
+    :`<div class="empty">${showArch&&!q?'Arxiv bo\'sh. Tugallangan ishlar shu yerga o\'tadi.':!showArch&&recs.length&&!q&&filt==='Hammasi'&&recs.every(isArch)?'Barcha ishlar tugallangan 🎉 Ular «Arxiv» bo\'limida.':recs.length?'Hech narsa topilmadi.':'<svg style="width:56px;height:56px;color:var(--sup);opacity:.6"><use href="#i-list"/></svg><p>Hali yozuv yo\'q.</p><a class="btn pri" href="#yangi">Birinchi obyektni qo\'shish</a>'}</div>`;
 }
 $('#q').addEventListener('input',renderList);
 $('#fchips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;renderList()}});
+$('#seg').addEventListener('click',e=>{const b=e.target.closest('[data-arch]');if(b){showArch=b.dataset.arch==='1';renderList()}});
 $('#list').addEventListener('click',e=>{const c=e.target.closest('[data-id]');if(c)openRec(c.dataset.id)});
 
 /* ---------- detail sheet ---------- */
@@ -468,6 +483,7 @@ function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=chec
   $('#sheetBody').innerHTML=`<div class="grab"></div>
   ${r.photos?.[0]?`<img class="hero" src="${esc(r.photos[0])}" alt="Obyekt rasmi" data-a="skphoto" data-i="0">`:''}
   <div class="bar" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start;margin:0"><div style="flex:1"><h2>${esc(r.title||'Nomsiz')}</h2><div class="meta" style="margin-top:6px">${stPill(r.state)} ${esc(r.type)} · ${esc(fdate(r.createdAt))}</div></div><button class="btn ghost" data-a="close" aria-label="Yopish">✕</button></div>
+  ${isArch(r)?`<div class="donebar"><svg><use href="#i-done"/></svg><span style="flex:1">Tugallangan${r.doneAt?' · '+esc(fdate(r.doneAt)):''} — arxivda</span><button class="btn" data-a="reopen" style="min-height:38px;padding:4px 12px"><svg><use href="#i-undo"/></svg>Qaytarish</button></div>`:''}
   <div class="qa">
     <button class="qab" data-a="nav" ${canNav?'':'disabled style="opacity:.55"'}><span style="background:#0f7f9e"><svg><use href="#i-nav"/></svg></span>Yo'l</button>
     <button class="qab" data-a="dial" ${ph0?'':'disabled style="opacity:.55"'}><span style="background:#15803d"><svg><use href="#i-phone"/></svg></span>Qo'ng'iroq</button>
@@ -488,11 +504,14 @@ function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=chec
   ${r.notes?`<div class="blk"><h3 class="h3s">Izoh</h3><p style="white-space:pre-wrap;margin-bottom:0">${esc(r.notes)}</p></div>`:''}
   <div class="blk"><h3 class="h3s">Tekshiruv</h3>${iss.length?iss.map(i=>`<div class="issue"><span class="sev ${i.sev}">${sevTxt[i.sev]}</span><span>${esc(i.msg)}</span></div>`).join(''):'<p class="meta">Muammo topilmadi ✓</p>'}</div>
   <div id="recAi">${r.ai?`<h3 class="h3s">AI xulosa</h3><div style="white-space:pre-wrap">${esc(r.ai)}</div>`:''}</div>
-    <div class="bar" style="margin-top:16px"><button class="btn pri" data-a="ai" ${aiReady()?'':'hidden'}><svg><use href="#i-ai"/></svg>AI tahlil</button><button class="btn" data-a="edit">Tahrirlash</button><button class="btn danger" data-a="del">O'chirish</button></div>`;
-  sheet.classList.add('on');
+    <div class="bar" style="margin-top:16px"><button class="btn pri" data-a="ai" ${aiReady()?'':'hidden'}><svg><use href="#i-ai"/></svg>AI tahlil</button>${isArch(r)?`<button class="btn" data-a="reopen"><svg><use href="#i-undo"/></svg>Faol ishga qaytarish</button>`:`<button class="btn ok" data-a="done"><svg><use href="#i-done"/></svg>Tugallandi</button>`}<button class="btn" data-a="edit">Tahrirlash</button><button class="btn danger" data-a="del">O'chirish</button></div>`;
+  const top0=sheet.dataset.rid!==r.id||!sheet.classList.contains('on');sheet.dataset.rid=r.id;
+  sheet.classList.add('on');if(top0)sheet.firstElementChild.scrollTop=0;
   $('#sheetBody').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
     if(a==='close')sheet.classList.remove('on');
     if(a==='edit'){sheet.classList.remove('on');startEdit(r)}
+    if(a==='done'){r.prevState=r.state;r.state='Tugallangan';r.doneAt=Date.now();r.updatedAt=r.doneAt;await store.put(r);await load();renderAll();sheet.classList.remove('on');toast('✓ Tugallandi — arxivga o\'tkazildi')}
+    if(a==='reopen'){r.state=(r.prevState&&r.prevState!=='Tugallangan')?r.prevState:'Ish jarayonida';delete r.doneAt;r.updatedAt=Date.now();await store.put(r);await load();renderAll();openRec(r.id);toast('Faol ishlarga qaytarildi')}
     if(a==='del'){const b=e.target.closest('[data-a]');if(b.dataset.sure){await store.del(r.id);await load();sheet.classList.remove('on');renderAll();toast('O\'chirildi')}else{b.dataset.sure=1;b.textContent='Rostdan o\'chirilsinmi? Yana bosing'}}
     if(a==='ai')aiOne(r,e.target.closest('[data-a]'));
     if(a==='nav')navTo(r);
@@ -664,6 +683,7 @@ $('#voices').addEventListener('click',e=>{const d=e.target.closest('[data-vdel]'
 $('#saveBtn').addEventListener('click',async()=>{if(!draft.title.trim()){toast('Obyekt nomini kiriting');$('#f-title').focus();return}
   draft.measures=draft.measures.filter(m=>m.n||m.l||m.w||m.h||m.q);
   const now=Date.now();if(!editing)draft.createdAt=now;draft.updatedAt=now;delete draft.sample;
+  if(draft.state==='Tugallangan'){if(!draft.doneAt)draft.doneAt=now}else delete draft.doneAt;
   await store.put(draft);await load();const iss=check(draft,recs).filter(i=>i.sev==='b').length;
   draft=blank();editing=false;fillForm();location.hash='yozuvlar';setTimeout(fillAddrs,500);toast(iss?`Saqlandi — ${iss} ta xato bor, tekshiring`:'Saqlandi')});
 $('#cancelBtn').addEventListener('click',()=>{draft=blank();editing=false;fillForm();location.hash='yozuvlar'});
