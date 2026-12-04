@@ -521,13 +521,17 @@ async function nanoInit(){try{nano=await nCall('aiStatus',[])}catch(e){nano='err
   const n=$('#aiNote'),lbl=$('#aiAll').lastChild;lbl.textContent='AI bilan to\'liq tahlil';
   if(nano==='available')n.textContent='Telefon ichidagi AI (Gemini Nano) tayyor — internetsiz ishlaydi. Har bir yozuv rasmlari bilan alohida tekshiriladi, so\'ng umumiy maslahat beriladi.';
   else if(nano==='downloadable'){n.textContent='Gemini Nano modeli telefonga hali yuklanmagan. Bir marta yuklab olinadi (Wi-Fi tavsiya etiladi).';lbl.textContent='AI modelni yuklab olish'}
-  else if(nano==='downloading'){n.textContent='Gemini Nano yuklanmoqda… tayyor bo\'lishi bilan ishga tushadi.';setTimeout(nanoInit,15000)}
+  else if(nano==='downloading'){n.textContent='Gemini Nano telefonga yuklanmoqda… Wi-Fi va quvvatga ulangan holda tezroq yuklanadi.';lbl.textContent='AI modeli yuklanmoqda…';nanoDownload()}
   else n.textContent='Gemini Nano hozir ishlamayapti ('+nano+'). Mahalliy tekshiruv ishlayveradi.'}
-async function nanoDownload(){const n=$('#aiNote'),b=$('#aiAll');b.disabled=true;
-  try{await nCall('aiDownload',[],p=>{n.textContent='Yuklanmoqda: '+(p>0?Math.round(p/1048576)+' MB':'boshlandi…')});await nanoInit()}
-  catch(e){n.textContent='Yuklab bo\'lmadi: '+e.message}finally{b.disabled=false}}
+let dlRun=false;
+async function nanoDownload(){if(dlRun)return;dlRun=true;const n=$('#aiNote'),b=$('#aiAll');b.disabled=true;b.lastChild.textContent='AI modeli yuklanmoqda…';
+  let ok=true;
+  try{await nCall('aiDownload',[],p=>{n.textContent='Gemini Nano yuklanmoqda: '+(p>0?Math.round(p/1048576)+' MB':'boshlandi…')+' — tayyor bo\'lishi bilan tugma ishga tushadi.'})}
+  catch(e){ok=false;n.textContent='Model hali yuklanmadi ('+e.message+'). Telefonni Wi-Fi\'ga ulang — 30 soniyadan keyin qayta tekshiriladi.'}
+  finally{dlRun=false;b.disabled=false}
+  if(!ok)await new Promise(r=>setTimeout(r,30000));nanoInit()}
 $('#aiAll').addEventListener('click',async()=>{
-  if(!aiReady()){if(NATIVE&&nano==='downloadable')return nanoDownload();$('#aiOut').textContent=localSummary();return}
+  if(!aiReady()){if(NATIVE&&(nano==='downloadable'||nano==='downloading'))return nanoDownload();$('#aiOut').textContent=localSummary();return}
   if(!recs.length){toast('Tahlil uchun yozuv yo\'q');return}
   if(NATIVE)return nanoAll();
   aiCtl=new AbortController();$('#aiAll').disabled=true;$('#aiStop').hidden=false;const out=$('#aiOut');out.textContent='AI tahlil qilmoqda…';
@@ -567,7 +571,7 @@ async function aiOne(r,btn){btn.disabled=true;const box=$('#recAi');box.innerHTM
   catch(e){t.textContent=e?.code==='not_granted'?'AI ishlatishga ruxsat berilmadi.':'AI tahlil amalga oshmadi'+(e?.message?': '+e.message:'')+'.'}btn.disabled=false}
 function localSummary(){const all=recs.flatMap(r=>check(r,recs));const nb=all.filter(i=>i.sev==='b').length,nw=all.filter(i=>i.sev==='w').length;
   const av=recs.filter(r=>r.state==='Avariya holati').map(r=>r.title),tm=recs.filter(r=>r.state==='Ta\'mirlash kerak').map(r=>r.title);
-  return`Mahalliy xulosa (AI ulanmagan — internet va Claude ulanishi kerak):\n• ${recs.length} ta yozuv, ${nb} ta xato, ${nw} ta ogohlantirish.\n${av.length?'• Birinchi navbatda avariya holatidagi obyektlar: '+av.join(', ')+'.\n':''}${tm.length?'• Ta\'mirlash kerak: '+tm.join(', ')+'.\n':''}${recs.some(r=>!r.gps)?'• GPSsiz yozuvlarga joylashuv qo\'shing.\n':''}${recs.some(r=>!r.photos?.length)?'• Rasmsiz yozuvlarga kamida 1–2 ta rasm qo\'shing.\n':''}${nb?'• Yuqoridagi "Xato" belgili yozuvlarni tuzating.':''}`}
+  return`${NATIVE?'Mahalliy xulosa (telefon AI\'si hali tayyor emas):':'Mahalliy xulosa (AI ulanmagan):'}\n• ${recs.length} ta yozuv, ${nb} ta xato, ${nw} ta ogohlantirish.\n${av.length?'• Birinchi navbatda avariya holatidagi obyektlar: '+av.join(', ')+'.\n':''}${tm.length?'• Ta\'mirlash kerak: '+tm.join(', ')+'.\n':''}${recs.some(r=>!r.gps)?'• GPSsiz yozuvlarga joylashuv qo\'shing.\n':''}${recs.some(r=>!r.photos?.length)?'• Rasmsiz yozuvlarga kamida 1–2 ta rasm qo\'shing.\n':''}${nb?'• Yuqoridagi "Xato" belgili yozuvlarni tuzating.':''}`}
 
 /* ---------- navigatsiya ---------- */
 function navTo(r){const g=r.gps&&isFinite(r.gps.lat)&&isFinite(r.gps.lng)?r.gps:null,addr=(r.address||'').trim();
