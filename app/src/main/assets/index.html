@@ -546,6 +546,7 @@ function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=chec
     if(a==='aupaste'&&au){const t=(NATIVE?Android.readClipboard():await navigator.clipboard.readText().catch(()=>'')).trim();if(!t){toast('Xotira bo\'sh');return}au.text=t;await store.put(r);openRec(r.id)}
     const vv=(r.voices||[])[ci];
     if(a==='vrec')openRecorder(async v=>{(r.voices=r.voices||[]).push(v);r.updatedAt=Date.now();await store.put(r);renderList();openRec(r.id);toast('Ovozli yozuv saqlandi')});
+    if(a==='vplay'&&vv){try{Android.playData(vv.data,'ovoz.'+vExt(vv.mime))}catch(x){}}
     if(a==='vtr'&&vv){if(NATIVE)Android.shareDataToAi(vv.data,'ovozli_yozuv.'+vExt(vv.mime||vv.data.slice(5,40)),vPrompt(r,vv));toast('Gemini\'ni tanlang. Javobni nusxalab «Matnni qo\'yish»ni bosing')}
     if(a==='vpaste'&&vv){const t=(NATIVE?Android.readClipboard():await navigator.clipboard.readText().catch(()=>'')).trim();if(!t){toast('Xotira bo\'sh');return}vv.text=t;await store.put(r);openRec(r.id)}
     if(a==='vdel'&&vv){const b=e.target.closest('[data-a]');if(b.dataset.sure){r.voices.splice(ci,1);await store.put(r);renderList();openRec(r.id)}else{b.dataset.sure=1;b.textContent='Rostdan? Yana bosing'}}
@@ -642,7 +643,11 @@ window.__dk=(ev,d)=>{const k=dk;if(!k)return;
   else if(ev==='error'){dk=null;keepScreen(false);k.fail&&k.fail(String(d))}
   else if(ev==='cancel'){dk=null;keepScreen(false);k.end&&k.end(null)}
   else if(ev==='done'){dk=null;keepScreen(false);let o=null;try{o=JSON.parse(d)}catch(e){}k.end&&k.end(o)}};
-const dkVoice=o=>({data:o.data,date:Date.now(),dur:o.dur,mime:'audio/mp4',text:(o.text||'').trim()});
+const DKTXT='dd-dk-text';
+const dkVoice=o=>{const silent=typeof o.peak==='number'&&o.peak<0.003;
+  if(silent){try{if(localStorage.getItem(DKTXT)!=='0'){localStorage.setItem(DKTXT,'0');toast('Yozuv jim chiqdi — matnga aylantirish mikrofonni band qilyapti. Keyingi yozuvlar faqat audio bo\'ladi (matnni AI orqali olasiz).')}else toast('Yozuv jim chiqdi — mikrofonni boshqa ilova band qilmaganini tekshiring')}catch(e){}}
+  return{data:o.data,date:Date.now(),dur:o.dur,mime:'audio/mp4',text:(o.text||'').trim(),...(silent?{silent:true}:{})}};
+const dkStart=lang=>{let t=true;try{t=localStorage.getItem(DKTXT)!=='0'}catch(e){}try{Android.dictMode&&Android.dictMode(t)}catch(e){}Android.dictStart(lang)};
 function openNativeRecorder(onDone){
   const w=$('#vrw'),bars=[...w.querySelectorAll('.vbars i')],lv=bars.map(()=>.06),tx=$('#vrTxt');
   let txt='',part='',t0=Date.now(),paused=0,pAt=0,st='recording',raf=0;
@@ -657,7 +662,7 @@ function openNativeRecorder(onDone){
   vr={get state(){return st},stop(c){if(c)w.dataset.cancel=1;$('#vrState').textContent='Saqlanmoqda…';try{Android.dictStop(!!c)}catch(e){}},
     pause(){st='paused';pAt=Date.now();try{Android.dictPause(true)}catch(e){}},resume(){paused+=Date.now()-pAt;st='recording';try{Android.dictPause(false)}catch(e){}}};
   $('#vrState').textContent='Yozilmoqda';$('#vrP').textContent='Pauza';$('#vrT').textContent='0:00';bars.forEach(b=>b.style.height='6%');tx.innerHTML='';
-  w.hidden=false;keepScreen(true);Android.dictStart($('#micLang').value||'uz-UZ');raf=requestAnimationFrame(tick);
+  w.hidden=false;keepScreen(true);dkStart($('#micLang').value||'uz-UZ');raf=requestAnimationFrame(tick);
 }
 async function openRecorder(onDone){
   if(vr||dk)return;
@@ -693,17 +698,20 @@ $('#vrP').addEventListener('click',()=>{if(!vr)return;const w=$('#vrw');
   if(vr.state==='recording'){vr.pause();w.classList.add('paused');$('#vrState').textContent='Pauza';$('#vrP').textContent='Davom etish'}
   else if(vr.state==='paused'){vr.resume();w.classList.remove('paused');$('#vrState').textContent='Yozilmoqda';$('#vrP').textContent='Pauza'}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(vr)vr.stop();else if(dk){try{Android.dictStop(false)}catch(e){}}});
+const _au=new Map();
+const auSrc=d=>{if(!d||!d.startsWith('data:'))return d||'';let u=_au.get(d);if(!u){try{u=URL.createObjectURL(toBlob(d))}catch(e){u=d}_au.set(d,u)}return u};
 const voiceHtml=(V,ctx)=>V.map((v,i)=>`<div class="call"><div class="callh"><b>🎙 Ovozli yozuv ${i+1}</b><span class="meta">${esc(fdate(v.date))} · ${fdur(v.dur)}</span></div>
-  <audio controls preload="metadata" src="${esc(v.data)}"></audio>
-  ${ctx==='rec'?`<div class="bar">${NATIVE?`<button class="btn" data-a="vtr" data-i="${i}">Matnga aylantirish (AI)</button>`:''}<button class="btn" data-a="vpaste" data-i="${i}">Matnni qo'yish</button><button class="btn ghost" data-a="vdel" data-i="${i}">O'chirish</button></div>`
-   :`<div class="bar"><button class="btn ghost" data-vdel="${i}">O'chirish</button></div>`}
+  <audio controls preload="metadata" src="${esc(auSrc(v.data))}"></audio>${v.silent?'<p class="note" style="color:var(--warn)">⚠ Bu yozuv deyarli jim chiqdi (mikrofon band bo\'lgan bo\'lishi mumkin).</p>':''}
+  ${ctx==='rec'?`<div class="bar">${NATIVE?`<button class="btn" data-a="vplay" data-i="${i}">▶ Pleyerda</button><button class="btn" data-a="vtr" data-i="${i}">Matnga aylantirish (AI)</button>`:''}<button class="btn" data-a="vpaste" data-i="${i}">Matnni qo'yish</button><button class="btn ghost" data-a="vdel" data-i="${i}">O'chirish</button></div>`
+   :`<div class="bar">${NATIVE?`<button class="btn" data-vplay="${i}">▶ Pleyerda</button>`:''}<button class="btn ghost" data-vdel="${i}">O'chirish</button></div>`}
   ${v.text?`<div class="tr">${esc(v.text)}</div>`:''}</div>`).join('');
 const vPrompt=(r,v)=>`Ilova qilingan audio — qurilish muhandisining obyektdagi ovozli izohi. Obyekt: ${r.title||''}${r.address?', '+r.address:''}. Sana: ${fdate(v.date)}.
 1) Audioni so'zma-so'z matnga aylantiring (o'zbek tilida, lotin yozuvida; boshqa tilda gapirilgan bo'lsa — o'sha tilda).
 2) So'ng 3–5 bandda qisqa xulosa: aniqlangan nuqsonlar, o'lchamlar va raqamlar, qilinishi kerak bo'lgan ishlar.`;
 function renderVoices(){$('#voices').innerHTML=voiceHtml(draft.voices||[],'form')}
 $('#vrNew').addEventListener('click',()=>openRecorder(v=>{(draft.voices=draft.voices||[]).push(v);renderVoices();toast('Ovozli yozuv qo\'shildi')}));
-$('#voices').addEventListener('click',e=>{const d=e.target.closest('[data-vdel]');if(!d)return;if(d.dataset.sure){draft.voices.splice(+d.dataset.vdel,1);renderVoices()}else{d.dataset.sure=1;d.textContent='Rostdan? Yana bosing'}});
+$('#voices').addEventListener('click',e=>{const pl=e.target.closest('[data-vplay]');if(pl){const v=draft.voices[+pl.dataset.vplay];if(v)try{Android.playData(v.data,'ovoz.'+vExt(v.mime))}catch(x){}return}
+  const d=e.target.closest('[data-vdel]');if(!d)return;if(d.dataset.sure){draft.voices.splice(+d.dataset.vdel,1);renderVoices()}else{d.dataset.sure=1;d.textContent='Rostdan? Yana bosing'}});
 
 $('#saveBtn').addEventListener('click',async()=>{if(!draft.title.trim()){toast('Obyekt nomini kiriting');$('#f-title').focus();return}
   draft.measures=draft.measures.filter(m=>m.n||m.l||m.w||m.h||m.q);
@@ -734,7 +742,7 @@ $('#micBtn').addEventListener('click',()=>{
       notext:c=>{$('#micNote').textContent=(SPERR[c]||'Matnni aniqlab bo\'lmadi')+' — audio baribir yozilmoqda.'},
       fail:c=>{clearInterval(iv);setLive(false);$('#micNote').textContent=SPERR[c]||'Mikrofonni ochib bo\'lmadi'},
       end:o=>{clearInterval(iv);setLive(false);if(o&&o.data){(draft.voices=draft.voices||[]).push(dkVoice(o));renderVoices();toast('Matn izohga yozildi, audio «Ovozli yozuvlar»ga saqlandi')}}};
-    setLive(true);$('#micBtn span').textContent='To\'xtatish · 0:00';$('#micNote').textContent='Diktofon: matn izohga yoziladi, audio ham saqlanadi.';keepScreen(true);Android.dictStart($('#micLang').value);return}
+    setLive(true);$('#micBtn span').textContent='To\'xtatish · 0:00';$('#micNote').textContent='Diktofon: matn izohga yoziladi, audio ham saqlanadi.';keepScreen(true);dkStart($('#micLang').value);return}
   if(NATIVE){if(live||spWant){spWant=false;Android.speechStop();setLive(false)}else{spWant=true;setLive(true);Android.speechStart($('#micLang').value)}return}
   if(dict){if(live){dict.stop().catch(()=>{});return}
     dict.start().catch(e=>{setLive(false);if(e?.code==='not_granted'){$('#micBtn').hidden=true;$('#micNote').textContent='Mikrofonga ruxsat berilmadi.'}});return}
@@ -928,7 +936,7 @@ function tgHtml(r){const M=r.msgs||[],A=r.audios||[],l=tgLink(r.tg);
   <div class="bar"><button class="btn" data-a="tgpaste">Telegram'dan matn qo'yish</button></div>
   <p class="note">Rasm yoki ovozli xabar: Telegram'da faylni oching → ⋮ → Ulashish → «Dala daftari». Matn: xabarlarni belgilab «Nusxalash», so'ng yuqoridagi tugma.</p>
   ${A.map((au,i)=>`<div class="call"><div class="callh"><b>🎤 ${esc(au.name||'Ovozli xabar')}</b><span class="meta">${esc(fdate(au.date||r.updatedAt||r.createdAt))}</span></div>
-    <audio controls preload="none" src="${esc(au.data)}"></audio>
+    <audio controls preload="none" src="${esc(auSrc(au.data))}"></audio>
     <div class="bar">${NATIVE?`<button class="btn" data-a="autr" data-i="${i}">Matnga aylantirish (AI)</button>`:''}<button class="btn" data-a="aupaste" data-i="${i}">Matnni qo'yish</button><button class="btn ghost" data-a="audel" data-i="${i}">O'chirish</button></div>
     ${au.text?`<div class="tr">${esc(au.text)}</div>`:''}</div>`).join('')}
   ${M.map((m,i)=>`<div class="msg"><small>${esc(m.src||'')} · ${esc(fdate(m.date))} <button class="lnk" data-a="msgdel" data-i="${i}" style="font-size:12px">o'chirish</button></small>${esc(m.text)}</div>`).join('')}`}
