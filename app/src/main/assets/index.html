@@ -36,6 +36,7 @@ button{cursor:pointer}
 <symbol id="i-ai" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></symbol>
 <symbol id="i-nav" viewBox="0 0 24 24"><path fill="currentColor" d="M21 3L3 10.5l7.2 2.3L12.5 20z"/></symbol>
 <symbol id="i-pen" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></symbol>
+<symbol id="i-contact" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6zM4 7h3M4 12h3M4 17h3"/><circle cx="13" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M8.8 17c.7-2.2 2.3-3.3 4.2-3.3s3.5 1.1 4.2 3.3"/></symbol>
 <symbol id="i-phone" viewBox="0 0 24 24"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></symbol>
 <symbol id="i-tg" viewBox="0 0 24 24"><path fill="currentColor" d="M21.5 4.2 2.9 11.4c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.7c.3-1.3-.5-1.9-1.5-1.5zM8.9 14.1l9.6-6.1-7.6 7.4-.3 3.3z"/></symbol>
 <symbol id="i-ruler" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/></symbol>
@@ -89,6 +90,8 @@ textarea.in{min-height:110px;resize:vertical}
 .tag.b{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
 .tag.s{color:var(--sup);background:color-mix(in srgb,var(--sup) 14%,transparent)}
 .empty{text-align:center;padding:48px 16px;color:var(--mute)}
+div.f{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-bottom:10px}div.f .in{color:var(--ink)}
+.telrow{display:flex;gap:6px;margin-top:4px}.telrow .in{flex:1}.telpick{flex:none;width:48px;min-height:46px;padding:0;color:var(--sup)}.telpick svg{width:24px;height:24px}
 .chk{display:flex;align-items:center;gap:10px;font-size:15px;margin-top:10px}.chk input{width:22px;height:22px;accent-color:var(--sup)}
 .geoc{background:var(--card);border-radius:18px;padding:14px;box-shadow:var(--shadow);margin:14px 0 4px}
 .geoc .row{display:flex;align-items:center;gap:10px}
@@ -164,8 +167,8 @@ label.f .in{margin-top:4px}
     <div class="g2">
       <label class="f">Obyekt turi<select class="in" id="f-type"></select></label>
       <label class="f">Holati<select class="in" id="f-state"></select></label>
-      <label class="f">Mas'ul shaxs<input class="in" id="f-person" placeholder="F.I.Sh."></label>
-      <label class="f">Buyurtmachi telefoni<input class="in" id="f-phone" type="tel" inputmode="tel" placeholder="+998 __ ___ __ __ (bir nechta — vergul bilan)"></label>
+      <label class="f" style="grid-column:1/-1">Mas'ul shaxs<input class="in" id="f-person" placeholder="F.I.Sh."></label>
+      <div class="f" style="grid-column:1/-1">Buyurtmachi telefoni<div class="telrow"><input class="in" id="f-phone" type="tel" inputmode="tel" placeholder="+998 __ ___ __ __ (bir nechta — vergul bilan)"><button class="btn telpick" id="pickTel" type="button" aria-label="Kontaktlardan tanlash" title="Kontaktlardan tanlash" hidden><svg><use href="#i-contact"/></svg></button></div></div>
     </div>
     <label class="f">Buyurtmachi Telegrami<input class="in" id="f-tg" placeholder="@username yoki +998 raqam"></label>
     <label class="f">Manzil<input class="in" id="f-address" placeholder="Viloyat, tuman, ko'cha"></label>
@@ -530,6 +533,20 @@ function fillForm(){F.forEach(k=>$('#f-'+k).value=draft[k]||'');$('#f-geo').chec
   $('#formTitle').textContent=editing?'Yozuvni tahrirlash':'Yangi yozuv';showGps();renderMeasures();renderPhotos();renderSketches();renderVoices()}
 F.forEach(k=>$('#f-'+k).addEventListener('input',e=>{draft[k]=e.target.value;if(k==='address')draft.addrAuto=false}));
 $('#f-geo').addEventListener('change',e=>{draft.geoNo=!e.target.checked});
+/* ---------- telefon raqamini kontaktlardan tanlash ---------- */
+const normTel=s=>{let d=String(s||'').replace(/[^\d+]/g,'');if(d.startsWith('+'))d='+'+d.slice(1).replace(/\+/g,'');else if(/^998\d{9}$/.test(d))d='+'+d;else if(/^8\d{9}$/.test(d))d='+998'+d.slice(1);else if(/^\d{9}$/.test(d))d='+998'+d;
+  const m=d.match(/^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/);return m?`+998 ${m[1]} ${m[2]} ${m[3]} ${m[4]}`:d};
+const canPick=()=>(NATIVE&&window.Android&&!!Android.pickContact)||('contacts' in navigator&&'select' in navigator.contacts);
+async function pickTel(){let name='',num='';
+  try{if(NATIVE&&Android.pickContact){const o=await new Promise(res=>{const id=uid();nbWait[id]={res:v=>{try{res(JSON.parse(v))}catch(e){res({})}},rej:()=>res({})};Android.pickContact(id)});name=o.name||'';num=o.num||''}
+    else{const c=(await navigator.contacts.select(['name','tel'],{multiple:false}))[0];if(c){name=(c.name||[])[0]||'';num=(c.tel||[])[0]||''}}}catch(e){}
+  if(!num){if(name)toast('Bu kontaktda raqam yo\'q');return}
+  const tel=normTel(num),cur=(draft.phone||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean);
+  if(!cur.some(x=>x.replace(/\D/g,'').endsWith(tel.replace(/\D/g,'').slice(-9))))cur.push(tel);
+  draft.phone=cur.join(', ');$('#f-phone').value=draft.phone;
+  if(name&&!draft.person?.trim()){draft.person=name;$('#f-person').value=name}
+  toast((name?name+': ':'')+tel+' qo\'shildi')}
+$('#pickTel').addEventListener('click',e=>{e.preventDefault();pickTel()});
 function startEdit(r){draft=JSON.parse(JSON.stringify(r));editing=true;fillForm();location.hash='yangi';if(location.hash==='#yangi')route()}
 function showGps(){$('#gpsVal').textContent=draft.gps?`${fmt(draft.gps.lat)}, ${fmt(draft.gps.lng)}${draft.gps.acc?' (±'+Math.round(draft.gps.acc)+' m)':''}`:'Hali olinmagan'}
 const manGps=()=>{const lat=parseFloat($('#f-lat').value.replace(',','.')),lng=parseFloat($('#f-lng').value.replace(',','.'));draft.gps=isFinite(lat)&&isFinite(lng)?{lat,lng,acc:null,t:Date.now(),manual:true}:null;showGps()};
@@ -1045,6 +1062,7 @@ addEventListener('online',net);addEventListener('offline',net);
     for(const r of S)await store.put(r);try{localStorage.setItem('dd-seeded','1')}catch(e){}await load()}
   draft=blank();fillForm();route();
   if(!NATIVE)$('#verChk').hidden=true;
+  $('#pickTel').hidden=!canPick();
   if(NATIVE){micSetup();nanoInit();syncCalls();window.__share();try{$('#verTxt').textContent='Versiya 1.0.'+Android.appVersion()+'.'}catch(e){}setTimeout(()=>checkUpd(false),2500);setTimeout(fillAddrs,4000);window.__open();syncGeo()}
   else if(window.claude&&claude.use){
     claude.use('dictation').then(d=>{dict=d;micSetup()}).catch(()=>micSetup());
