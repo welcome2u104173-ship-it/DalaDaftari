@@ -839,6 +839,32 @@ class Bridge(private val act: MainActivity) {
     // ---------------- Navigatsiya ----------------
 
     /** Telefondagi navigator ilovalaridan birini tanlab, obyektga yo'l ochadi. */
+    /** Qisqa xarita havolasini (maps.app.goo.gl, yandex.../-/...) ochib, yakuniy manzil va sahifa boshini qaytaradi. */
+    @JavascriptInterface
+    fun resolveUrl(id: String, url: String) {
+        if (!url.startsWith("https://") && !url.startsWith("http://")) { emit("__nb", id, "error", "url"); return }
+        act.lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                var u = url
+                var body = ""
+                for (hop in 0 until 8) {
+                    val c = (URL(u).openConnection() as HttpURLConnection).apply {
+                        instanceFollowRedirects = false
+                        connectTimeout = 8000; readTimeout = 8000
+                        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36")
+                    }
+                    val code = c.responseCode
+                    val loc = c.getHeaderField("Location")
+                    if (code in 300..399 && loc != null) { u = URL(URL(u), loc).toString(); c.disconnect(); continue }
+                    if (code == 200) body = c.inputStream.use { s -> val b = ByteArray(200_000); val n = s.read(b).coerceAtLeast(0); String(b, 0, n) }
+                    c.disconnect()
+                    break
+                }
+                emit("__nb", id, "done", u + "\n" + body.take(200_000))
+            } catch (e: Exception) { emit("__nb", id, "error", e.message ?: "net") }
+        }
+    }
+
     @JavascriptInterface
     fun navigate(lat: String, lng: String, address: String, label: String) {
         val uri = if (lat.isNotBlank() && lng.isNotBlank())
@@ -846,6 +872,7 @@ class Bridge(private val act: MainActivity) {
         else
             Uri.parse("geo:0,0?q=" + Uri.encode(address))
         val chooser = Intent.createChooser(Intent(Intent.ACTION_VIEW, uri), "Navigatorni tanlang")
+            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(android.content.ComponentName(act, MainActivity::class.java)))
         act.runOnUiThread {
             try { act.startActivity(chooser) } catch (_: Exception) {}
         }
