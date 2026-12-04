@@ -1,6 +1,7 @@
 package uz.daladaftari
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentUris
@@ -10,9 +11,17 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.location.Address
 import android.location.Geocoder
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaCodec
+import android.media.MediaCodecInfo
+import android.media.MediaFormat
+import android.media.MediaMuxer
+import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.os.ParcelFileDescriptor
 import android.provider.CallLog
 import android.provider.OpenableColumns
 import android.provider.MediaStore
@@ -20,6 +29,7 @@ import android.provider.Settings
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.system.Os
 import android.util.Base64
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
@@ -43,7 +53,11 @@ import java.io.File
 import java.util.Locale
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 
 /**
  * Sahifadagi JavaScript bilan telefon imkoniyatlari o'rtasidagi ko'prik (window.Android).
@@ -211,6 +225,162 @@ class Bridge(private val act: MainActivity) {
     @JavascriptInterface
     fun speechStop() {
         act.runOnUiThread { speech?.stopListening() }
+    }
+
+    // ---------------- Diktofon: bitta mikrofondan audio (m4a) + jonli matn ----------------
+    // Mikrofonni ilovaning o'zi ochadi: ovoz faylga yoziladi va bir vaqtda quvur (pipe) orqali
+    // ovoz tanish xizmatiga beriladi (Android 13+ EXTRA_AUDIO_SOURCE). Natijalar window.__dk ga keladi.
+
+    @Volatile private var dRun = false
+    @Volatile private var dPaused = false
+    @Volatile private var dCancel = false
+    @Volatile private var dTextOk = true
+    @Volatile private var dPipeW: ParcelFileDescriptor? = null
+    private var dPipeR: ParcelFileDescriptor? = null
+    private var dRestarts = 0
+    private var dNetErr = 0
+    @Volatile private var dRecogEnded: CountDownLatch? = null
+    private val dText = StringBuilder()
+    private val dQueue = ArrayBlockingQueue<ByteArray>(80) // ~8 s; tanish xizmati sekinlashsa ham audio yozuvi to'xtamaydi
+
+    @JavascriptInterface
+    fun dictStart(lang: String) {
+        speechLang = lang.ifBlank { "uz-UZ" }
+        act.runOnUiThread {
+            if (act.hasPerm(Manifest.permission.RECORD_AUDIO)) startDict()
+            else act.askPerms(arrayOf(Manifest.permission.RECORD_AUDIO)) { ok -> if (ok) startDict() else emit("__dk", "error", "not_granted") }
+        }
+    }
+
+    @JavascriptInterface
+    fun dictPause(p: Boolean) { dPaused = p }
+
+    @JavascriptInterface
+    fun dictStop(cancel: Boolean) { dCancel = cancel; dRun = false }
+
+    @SuppressLint("MissingPermission")
+    private fun startDict() {
+        if (dRun) return
+        val rate = 16000
+        val minBuf = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val rec = try {
+            AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf * 2, 6400))
+        } catch (_: Exception) { null }
+        if (rec == null || rec.state != AudioRecord.STATE_INITIALIZED) { rec?.release(); emit("__dk", "error", "mic"); return }
+        val dir = File(act.cacheDir, "dict").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+        val out = File(dir, "ovoz_${System.currentTimeMillis()}.m4a")
+        val enc = try { AacEnc(out, rate) } catch (_: Exception) { rec.release(); emit("__dk", "error", "encoder"); return }
+        synchronized(dText) { dText.setLength(0) }
+        dRun = true; dPaused = false; dCancel = false; dTextOk = true; dRestarts = 0; dNetErr = 0
+        dRecogEnded = CountDownLatch(1)
+        try { rec.startRecording() } catch (_: Exception) { dRun = false; rec.release(); enc.finish(); emit("__dk", "error", "mic"); return }
+        startRecog()
+        emit("__dk", "start", "")
+        dQueue.clear()
+        Thread {
+            while (dRun) {
+                val b = try { dQueue.poll(200, TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { null } ?: continue
+                val w = dPipeW ?: continue
+                try { Os.write(w.fileDescriptor, b, 0, b.size) } catch (_: Exception) {}
+            }
+        }.start()
+        Thread {
+            val buf = ByteArray(3200) // 100 ms
+            var samples = 0L
+            var lastLvl = 0L
+            try {
+                while (dRun) {
+                    val n = rec.read(buf, 0, buf.size)
+                    if (n <= 0 || dPaused) continue
+                    enc.feed(buf, n)
+                    samples += n / 2
+                    if (dTextOk) dQueue.offer(buf.copyOf(n))
+                    val now = System.currentTimeMillis()
+                    if (now - lastLvl > 90) {
+                        lastLvl = now
+                        var pk = 0; var i = 0
+                        while (i + 1 < n) { val v = abs((buf[i].toInt() and 0xff) or (buf[i + 1].toInt() shl 8)); if (v > pk) pk = v; i += 2 }
+                        emit("__dk", "level", pk / 32768.0)
+                    }
+                }
+            } catch (_: Exception) {}
+            try { rec.stop() } catch (_: Exception) {}
+            rec.release()
+            enc.finish()
+            try { dPipeW?.close() } catch (_: Exception) {}
+            dPipeW = null
+            if (!dCancel && dTextOk) try { dRecogEnded?.await(4, TimeUnit.SECONDS) } catch (_: Exception) {}
+            act.runOnUiThread { try { speech?.cancel() } catch (_: Exception) {}; try { dPipeR?.close() } catch (_: Exception) {}; dPipeR = null }
+            if (dCancel || samples < rate / 2 || !out.exists()) { out.delete(); emit("__dk", "cancel", ""); return@Thread }
+            try {
+                val data = "data:audio/mp4;base64," + Base64.encodeToString(out.readBytes(), Base64.NO_WRAP)
+                val txt = synchronized(dText) { dText.toString().trim() }
+                emit("__dk", "done", JSONObject().put("data", data).put("dur", samples / rate).put("text", txt).toString())
+            } catch (e: Throwable) { emit("__dk", "error", "save") }
+            out.delete()
+        }.apply { priority = Thread.MAX_PRIORITY }.start()
+    }
+
+    /** Tanish xizmati uchun yangi quvur (har bir sessiyaga alohida). */
+    private fun newPipe(): ParcelFileDescriptor {
+        val p = ParcelFileDescriptor.createPipe()
+        val oldW = dPipeW; dPipeW = p[1]
+        try { oldW?.close() } catch (_: Exception) {}
+        try { dPipeR?.close() } catch (_: Exception) {}
+        dPipeR = p[0]
+        return p[0]
+    }
+
+    private fun startRecog() {
+        if (!dRun || !dTextOk) { dRecogEnded?.countDown(); return }
+        if (!SpeechRecognizer.isRecognitionAvailable(act)) { dTextOk = false; emit("__dk", "notext", "unavailable"); dRecogEnded?.countDown(); return }
+        val sr = speech ?: SpeechRecognizer.createSpeechRecognizer(act).also { speech = it }
+        val src = try { newPipe() } catch (_: Exception) { dTextOk = false; emit("__dk", "notext", "pipe"); dRecogEnded?.countDown(); return }
+        sr.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) { dNetErr = 0 }
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onPartialResults(b: Bundle?) {
+                b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { emit("__dk", "partial", it) }
+            }
+            override fun onSegmentResults(segmentResults: Bundle) { fin(segmentResults) }
+            override fun onEndOfSegmentedSession() { next(0) }
+            override fun onResults(results: Bundle?) { fin(results); next(0) }
+            override fun onError(error: Int) {
+                when (error) {
+                    SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT, SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> next(error)
+                    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT, SpeechRecognizer.ERROR_SERVER ->
+                        if (++dNetErr >= 3 && dRun) { dTextOk = false; emit("__dk", "notext", error); dRecogEnded?.countDown() } else next(error)
+                    else -> { if (dRun) { dTextOk = false; emit("__dk", "notext", error) }; dRecogEnded?.countDown() }
+                }
+            }
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+            private fun fin(b: Bundle?) {
+                b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                    synchronized(dText) { dText.append(it).append(' ') }
+                    emit("__dk", "final", it)
+                }
+            }
+            private fun next(err: Int) {
+                if (dRun && dTextOk && dRestarts++ < 300) {
+                    val wait = if (err == 0 || err == SpeechRecognizer.ERROR_NO_MATCH || err == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) 30L else 700L
+                    act.window.decorView.postDelayed({ startRecog() }, wait)
+                } else dRecogEnded?.countDown()
+            }
+        })
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLang)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, src)
+            putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
+            putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+            putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, 16000)
+            putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE)
+        }
+        try { sr.startListening(intent) } catch (_: Exception) { dTextOk = false; emit("__dk", "notext", "start"); dRecogEnded?.countDown() }
     }
 
     // ---------------- Boshqa AI ilovalariga yuborish ----------------
@@ -622,7 +792,85 @@ class Bridge(private val act: MainActivity) {
 
     fun release() {
         jobs.values.forEach { it.cancel() }
+        dCancel = true; dRun = false
         speech?.destroy()
         speech = null
+    }
+}
+
+/** PCM 16-bit mono → AAC (.m4a). */
+private class AacEnc(out: File, private val rate: Int) {
+    private val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
+    private val mux = MediaMuxer(out.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+    private val info = MediaCodec.BufferInfo()
+    private var track = -1
+    private var started = false
+    private var pts = 0L
+    private var done = false
+
+    init {
+        val f = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, rate, 1).apply {
+            setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
+            setInteger(MediaFormat.KEY_BIT_RATE, 48000)
+            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16384)
+        }
+        codec.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+        codec.start()
+    }
+
+    fun feed(b: ByteArray, n: Int) {
+        var off = 0
+        var guard = 0
+        while (off < n && guard++ < 200) {
+            val i = codec.dequeueInputBuffer(10_000)
+            if (i < 0) { drain(false); continue }
+            val ib = codec.getInputBuffer(i) ?: continue
+            ib.clear()
+            val len = minOf(ib.remaining(), n - off)
+            ib.put(b, off, len)
+            codec.queueInputBuffer(i, 0, len, pts, 0)
+            pts += len / 2 * 1_000_000L / rate
+            off += len
+            drain(false)
+        }
+    }
+
+    private fun drain(end: Boolean) {
+        var guard = 0
+        while (guard++ < 500) {
+            val o = codec.dequeueOutputBuffer(info, if (end) 10_000 else 0)
+            when {
+                o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> { if (!started) { track = mux.addTrack(codec.outputFormat); mux.start(); started = true } }
+                o >= 0 -> {
+                    val ob = codec.getOutputBuffer(o)
+                    if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) info.size = 0
+                    if (ob != null && info.size > 0 && started) {
+                        ob.position(info.offset); ob.limit(info.offset + info.size)
+                        mux.writeSampleData(track, ob, info)
+                    }
+                    codec.releaseOutputBuffer(o, false)
+                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
+                }
+                o == MediaCodec.INFO_TRY_AGAIN_LATER -> if (!end) return
+            }
+        }
+    }
+
+    fun finish() {
+        if (done) return
+        done = true
+        try {
+            var guard = 0
+            while (guard++ < 100) {
+                val i = codec.dequeueInputBuffer(10_000)
+                if (i >= 0) { codec.queueInputBuffer(i, 0, 0, pts, MediaCodec.BUFFER_FLAG_END_OF_STREAM); break }
+                drain(false)
+            }
+            drain(true)
+        } catch (_: Exception) {}
+        try { codec.stop() } catch (_: Exception) {}
+        try { codec.release() } catch (_: Exception) {}
+        try { if (started) mux.stop() } catch (_: Exception) {}
+        try { mux.release() } catch (_: Exception) {}
     }
 }
