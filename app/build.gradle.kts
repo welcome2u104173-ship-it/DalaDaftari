@@ -55,4 +55,6 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     // Telefon ichidagi AI: Gemini Nano (ML Kit GenAI Prompt API)
     implementation("com.google.mlkit:genai-prompt:1.0.0-beta5")
+    // Obyekt yaqinida eslatma (geozona)
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 }
