@@ -3,6 +3,7 @@ package uz.daladaftari
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.provider.ContactsContract
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
@@ -67,6 +68,29 @@ class MainActivity : ComponentActivity() {
             permCb?.invoke(res.values.all { it })
             permCb = null
         }
+
+    /** Telefon kitobidan raqam tanlash (READ_CONTACTS ruxsatisiz — tanlangan bitta raqamga vaqtinchalik ruxsat). */
+    private var contactCb: ((String, String) -> Unit)? = null
+    private val pickContact =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+            var name = ""
+            var num = ""
+            res.data?.data?.let { u ->
+                try {
+                    contentResolver.query(u, arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME), null, null, null)?.use { c ->
+                        if (c.moveToFirst()) { num = c.getString(0) ?: ""; name = c.getString(1) ?: "" }
+                    }
+                } catch (_: Exception) {}
+            }
+            contactCb?.invoke(name, num)
+            contactCb = null
+        }
+
+    fun pickPhone(cb: (String, String) -> Unit) {
+        contactCb = cb
+        try { pickContact.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)) }
+        catch (_: Exception) { contactCb = null; cb("", "") }
+    }
 
     fun askPerms(perms: Array<String>, cb: (Boolean) -> Unit) {
         permCb = cb
