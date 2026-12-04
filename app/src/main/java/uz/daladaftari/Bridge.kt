@@ -21,6 +21,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.util.Base64
+import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
@@ -600,6 +601,15 @@ class Bridge(private val act: MainActivity) {
         "Download/DalaDaftari/$name"
     } catch (e: Exception) {
         "ERR:" + (e.message ?: "")
+    }
+
+    /** Ovoz yozilayotganda ekran o'chib qolmasligi uchun. */
+    @JavascriptInterface
+    fun keepScreen(on: Boolean) {
+        act.runOnUiThread {
+            if (on) act.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            else act.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
     }
 
     @JavascriptInterface
