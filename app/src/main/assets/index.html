@@ -223,6 +223,7 @@ label.f .in{margin-top:4px}
     <h2><svg><use href="#i-ai"/></svg>Tekshiruv va AI maslahat</h2>
     <p class="note" id="aiNote">Avval mahalliy tekshiruv natijalari ko'rsatiladi. "AI tahlil" barcha yozuvlarni (rasmlar bilan) tekshirib, xatolar va maslahatlar beradi.</p>
     <div class="bar" style="margin-top:10px"><button class="btn pri" id="aiAll"><svg><use href="#i-ai"/></svg>AI bilan to'liq tahlil</button><button class="btn ghost" id="aiStop" hidden>To'xtatish</button></div>
+    <button class="btn" id="aiShare" style="width:100%;margin-top:8px">Barchasini boshqa AI'ga yuborish (GPT, Claude, Gemini…)</button>
     <div id="issues"></div>
     <div class="out" id="aiOut"></div>
   </div>
@@ -350,14 +351,15 @@ function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=chec
   ${r.notes?`<h3 class="h3s">Izoh</h3><p style="white-space:pre-wrap">${esc(r.notes)}</p>`:''}
   <h3 class="h3s">Tekshiruv</h3>${iss.length?iss.map(i=>`<div class="issue"><span class="sev ${i.sev}">${sevTxt[i.sev]}</span><span>${esc(i.msg)}</span></div>`).join(''):'<p class="meta">Muammo topilmadi ✓</p>'}
   <div id="recAi">${r.ai?`<h3 class="h3s">AI xulosa</h3><div style="white-space:pre-wrap">${esc(r.ai)}</div>`:''}</div>
-    <div class="bar" style="margin-top:16px"><button class="btn pri" data-a="ai" ${aiReady()?'':'hidden'}><svg><use href="#i-ai"/></svg>AI tahlil</button><button class="btn" data-a="edit">Tahrirlash</button><button class="btn danger" data-a="del">O'chirish</button></div>`;
+    <div class="bar" style="margin-top:16px"><button class="btn pri" data-a="ai" ${aiReady()?'':'hidden'}><svg><use href="#i-ai"/></svg>AI tahlil</button><button class="btn" data-a="share">AI'ga yuborish</button><button class="btn" data-a="edit">Tahrirlash</button><button class="btn danger" data-a="del">O'chirish</button></div>`;
   sheet.classList.add('on');
   $('#sheetBody').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
     if(a==='close')sheet.classList.remove('on');
     if(a==='edit'){sheet.classList.remove('on');startEdit(r)}
     if(a==='del'){const b=e.target.closest('[data-a]');if(b.dataset.sure){await store.del(r.id);await load();sheet.classList.remove('on');renderAll();toast('O\'chirildi')}else{b.dataset.sure=1;b.textContent='Rostdan o\'chirilsinmi? Yana bosing'}}
     if(a==='ai')aiOne(r,e.target.closest('[data-a]'));
-    if(a==='nav')navTo(r)};
+    if(a==='nav')navTo(r);
+    if(a==='share')shareAi([r])};
 }
 
 /* ---------- form ---------- */
@@ -572,6 +574,36 @@ async function aiOne(r,btn){btn.disabled=true;const box=$('#recAi');box.innerHTM
 function localSummary(){const all=recs.flatMap(r=>check(r,recs));const nb=all.filter(i=>i.sev==='b').length,nw=all.filter(i=>i.sev==='w').length;
   const av=recs.filter(r=>r.state==='Avariya holati').map(r=>r.title),tm=recs.filter(r=>r.state==='Ta\'mirlash kerak').map(r=>r.title);
   return`${NATIVE?'Mahalliy xulosa (telefon AI\'si hali tayyor emas):':'Mahalliy xulosa (AI ulanmagan):'}\n• ${recs.length} ta yozuv, ${nb} ta xato, ${nw} ta ogohlantirish.\n${av.length?'• Birinchi navbatda avariya holatidagi obyektlar: '+av.join(', ')+'.\n':''}${tm.length?'• Ta\'mirlash kerak: '+tm.join(', ')+'.\n':''}${recs.some(r=>!r.gps)?'• GPSsiz yozuvlarga joylashuv qo\'shing.\n':''}${recs.some(r=>!r.photos?.length)?'• Rasmsiz yozuvlarga kamida 1–2 ta rasm qo\'shing.\n':''}${nb?'• Yuqoridagi "Xato" belgili yozuvlarni tuzating.':''}`}
+
+/* ---------- boshqa AI ilovalariga yuborish ---------- */
+function recText(r){const ms=(r.measures||[]).map(m=>{const c=calc(m);return`- ${m.n||'Element'}: ${[m.l,m.w,m.h].filter(x=>x!==''&&x!=null).join(' × ')||'—'} m, soni ${m.q||1}${c.u?' → '+fmt(c.v)+' '+c.u:''}`}).join('\n');
+  const iss=check(r,recs).map(i=>`- ${sevTxt[i.sev]}: ${i.msg}`).join('\n');
+  return`OBYEKT: ${r.title||'Nomsiz'}
+Turi: ${r.type}; holati: ${r.state}
+Manzil: ${r.address||'—'}
+GPS: ${r.gps?r.gps.lat+', '+r.gps.lng+(r.gps.acc?' (±'+Math.round(r.gps.acc)+' m)':''):'—'}
+Mas'ul: ${r.person||'—'} ${r.phone||''}
+Sana: ${fdate(r.createdAt)}
+O'lchovlar (metrda):
+${ms||'—'}
+Jami: ${totStr(totals(r.measures||[]))||'—'}
+Izoh: ${r.notes||'—'}
+Rasmlar: ${r.photos?.length||0} ta
+Avtomatik tekshiruv topilmalari:
+${iss||'—'}`}
+const aiAsk=(many,img)=>`Siz tajribali qurilish muhandisi va texnik nazorat mutaxassisisiz. Quyidagi ${many?'dala yozuvlarini':'dala yozuvini'}${img?' va ilova qilingan rasmlarni':''} tekshiring:
+1) Xatolar va shubhali ma'lumotlar (o'lchov birliklari adashishi, imkonsiz qiymatlar, qarama-qarshiliklar, yetishmayotgan ma'lumot).
+2) ${many?'Har bir obyekt':'Obyekt'} holati bahosi va xavf darajasi (past / o'rta / yuqori).
+${img?'3) Rasmlarda ko\'rinadigan muammolar (yoriqlar, ochilib qolgan armatura, namlik, shikastlar).\n4)':'3)'} Amaliy maslahat: birinchi navbatda nima qilish kerak${many?', qaysi obyektlarga qayta borish kerak':''}.
+Javobni o'zbek tilida (lotin yozuvida), qisqa va aniq yozing.
+
+`;
+async function shareAi(list){if(!list.length){toast('Yuborish uchun yozuv yo\'q');return}
+  const imgs=[];list.forEach(r=>(r.photos||[]).slice(0,list.length>1?1:4).forEach(p=>imgs.length<8&&imgs.push(p)));
+  const text=aiAsk(list.length>1,imgs.length>0)+list.map(recText).join('\n\n---\n\n');
+  if(NATIVE){try{Android.shareToAi(text,JSON.stringify(imgs));toast('Savol nusxalandi ham — matn chiqmasa, AI oynasiga joylashtiring')}catch(e){toast('Yuborib bo\'lmadi')}return}
+  try{await navigator.clipboard.writeText(text);toast('Savol nusxalandi — AI ilovasiga joylashtiring')}catch(e){toast('Nusxalab bo\'lmadi')}}
+$('#aiShare').addEventListener('click',()=>shareAi(recs));
 
 /* ---------- navigatsiya ---------- */
 function navTo(r){const g=r.gps&&isFinite(r.gps.lat)&&isFinite(r.gps.lng)?r.gps:null,addr=(r.address||'').trim();
