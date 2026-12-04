@@ -212,7 +212,7 @@ label.f .in{margin-top:4px}
       <label class="f">Uzunlik (lng)<input class="in" id="f-lng" inputmode="decimal" placeholder="69.279"></label>
     </div>
     <div class="locs" id="locs"></div>
-    <div class="bar" style="margin:4px 0 0"><button class="btn" id="locAdd" type="button"><svg><use href="#i-pin"/></svg>Yana nuqta qo'shish (GPS)</button><button class="btn ghost" id="locMan" type="button">Qo'lda</button></div>
+    <div class="bar" style="margin:4px 0 0"><button class="btn" id="locAdd" type="button"><svg><use href="#i-pin"/></svg>Yana nuqta qo'shish (GPS)</button><button class="btn ghost" id="locMan" type="button">Qo'lda</button><button class="btn ghost" id="locPaste" type="button">📋 Havoladan</button></div>
     <p class="note">Obyektda bir nechta joy bo'lsa (bloklar, quduq, kirish yo'li…) — har biriga nom bering. Har bir nuqtaga yo'l ko'rsatish va eslatma alohida ishlaydi.</p>
   </div>
 
@@ -598,6 +598,10 @@ $('#locAdd').addEventListener('click',()=>{const msg=$('#gpsMsg');if(!navigator.
   navigator.geolocation.getCurrentPosition(p=>{const L=(draft.locs=draft.locs||[]);L.push({name:'Nuqta '+(L.length+2),lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:p.coords.accuracy,t:Date.now()});renderLocs();msg.textContent='Nuqta qo\'shildi — unga nom bering.';
     const inp=$('#locs').querySelector(`[data-ln="${L.length-1}"]`);if(inp){inp.focus();inp.select()}},
     err=>{msg.textContent='Joylashuv olinmadi — «Qo\'lda» tugmasi bilan koordinata kiriting.'},{enableHighAccuracy:true,timeout:20000,maximumAge:0})});
+$('#locPaste').addEventListener('click',async()=>{let t='';try{t=NATIVE?Android.readClipboard():await navigator.clipboard.readText()}catch(e){}
+  if(!t?.trim()){toast('Avval Telegram\'dagi lokatsiya havolasini nusxalang');return}const msg=$('#gpsMsg');msg.textContent='Havola tekshirilmoqda…';
+  const L=await locFromText(t);if(!L){msg.textContent='Bu matndan koordinata topilmadi. Google/Yandex/2GIS havolasi yoki «41.31, 69.27» ko\'rinishida bo\'lsin.';return}
+  const w=addLoc(draft,L,'Havoladan');if(w==='asosiy GPS'){$('#f-lat').value=L.lat;$('#f-lng').value=L.lng;showGps();autoAddr()}renderLocs();msg.textContent='Lokatsiya qo\'shildi ('+w+'): '+fmt(L.lat)+', '+fmt(L.lng)});
 $('#locMan').addEventListener('click',()=>{const L=(draft.locs=draft.locs||[]);L.push({name:'Nuqta '+(L.length+2),lat:null,lng:null,acc:null,t:Date.now(),manual:true});renderLocs();
   const inp=$('#locs').querySelector(`[data-lc="${L.length-1}"]`);if(inp)inp.focus()});
 function showGps(){$('#gpsVal').textContent=draft.gps?`${fmt(draft.gps.lat)}, ${fmt(draft.gps.lng)}${draft.gps.acc?' (±'+Math.round(draft.gps.acc)+' m)':''}`:'Hali olinmagan'}
@@ -949,23 +953,47 @@ function tgHtml(r){const M=r.msgs||[],A=r.audios||[],l=tgLink(r.tg);
     <div class="bar">${NATIVE?`<button class="btn" data-a="autr" data-i="${i}">Matnga aylantirish (AI)</button>`:''}<button class="btn" data-a="aupaste" data-i="${i}">Matnni qo'yish</button><button class="btn ghost" data-a="audel" data-i="${i}">O'chirish</button></div>
     ${au.text?`<div class="tr">${esc(au.text)}</div>`:''}</div>`).join('')}
   ${M.map((m,i)=>`<div class="msg"><small>${esc(m.src||'')} · ${esc(fdate(m.date))} <button class="lnk" data-a="msgdel" data-i="${i}" style="font-size:12px">o'chirish</button></small>${esc(m.text)}</div>`).join('')}`}
-function showShared(p){const n=(p.images||[]).length,au=(p.audios||[]).length,nf=(p.files||[]).length,t=(p.text||'').trim();
-  const parts=[t?'matn':'',n?n+' ta rasm':'',au?au+' ta audio':'',nf?nf+' ta fayl':''].filter(Boolean).join(', ')||'ma\'lumot';
+/* ---------- xarita havolasidan / geo: dan lokatsiya ---------- */
+const parseLoc=s0=>{if(!s0)return null;let s=String(s0);try{s+=' '+decodeURIComponent(s)}catch(e){}
+  const N='(-?\\d{1,3}\\.\\d+)',R=x=>new RegExp(x),ok=(a,b)=>{a=+a;b=+b;return isFinite(a)&&isFinite(b)&&Math.abs(a)<=90&&Math.abs(b)<=180&&!(a===0&&b===0)?{lat:+a.toFixed(6),lng:+b.toFixed(6)}:null};let m;
+  if(m=s.match(R('geo:'+N+',\\s*'+N))){const g=ok(m[1],m[2]);if(g)return g}
+  if(m=s.match(R('[?&]q='+N+',\\s*'+N)))return ok(m[1],m[2]);
+  if(/yandex\.|ya\.ru/.test(s)&&(m=s.match(R('(?:pt|ll|whatshere\\[point\\])='+N+',\\s*'+N))))return ok(m[2],m[1]);
+  if(/2gis\./.test(s)&&(m=s.match(R('(?:geo/|m=|points/\\|?)'+N+',\\s*'+N))))return ok(m[2],m[1]);
+  if(m=s.match(R('!3d'+N+'!4d'+N)))return ok(m[1],m[2]);
+  if(m=s.match(R('@'+N+','+N)))return ok(m[1],m[2]);
+  if(m=s.match(R('[?&](?:query|ll|sll|daddr|destination|center|saddr|q)=(?:loc:)?'+N+',\\s*'+N)))return ok(m[1],m[2]);
+  if(m=s.match(/mlat=(-?\d+\.\d+)&mlon=(-?\d+\.\d+)/))return ok(m[1],m[2]);
+  if(m=s.match(R('#map=\\d+/'+N+'/'+N)))return ok(m[1],m[2]);
+  if(m=s.match(R('(?:^|[^\\d.])'+N+'\\s*[,;]\\s*'+N+'(?![\\d.])')))return ok(m[1],m[2]);
+  return null};
+const shortMapUrl=s=>(String(s||'').match(/https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|yandex\.[a-z]+\/maps\/-\/|go\.2gis\.com|2gis\.[a-z]+\/\w+\/firm)[^\s]*/i)||[])[0];
+async function locFromText(t){let L=parseLoc(t);if(L)return L;const u=shortMapUrl(t);
+  if(u&&NATIVE&&window.Android&&Android.resolveUrl){try{const fin=await new Promise((res,rej)=>{const id=uid();nbWait[id]={res,rej};setTimeout(()=>{if(nbWait[id]){delete nbWait[id];rej(new Error('t'))}},15000);Android.resolveUrl(id,u)});L=parseLoc(fin)}catch(e){}}
+  return L}
+const addLoc=(r,L,name)=>{const now=Date.now();if(!r.gps){r.gps={lat:L.lat,lng:L.lng,acc:null,t:now,src:name};return'asosiy GPS'}
+  const dup=[r.gps,...(r.locs||[])].some(p=>p&&Math.abs(p.lat-L.lat)<1e-5&&Math.abs(p.lng-L.lng)<1e-5);if(dup)return'avvaldan bor';
+  (r.locs=r.locs||[]).push({name,lat:L.lat,lng:L.lng,acc:null,t:now});return'qo\'shimcha nuqta'};
+async function showShared(p){const loc=await locFromText(p.text||'');const n=(p.images||[]).length,au=(p.audios||[]).length,nf=(p.files||[]).length,t=(p.text||'').trim();
+  const onlyLoc=!!loc&&(/^geo:/i.test(t)||t.length<160&&!/\s/.test(t.replace(/^\S+\s*/,'')));
+  const parts=[loc?'📍 lokatsiya':'',t&&!onlyLoc?'matn':'',n?n+' ta rasm':'',au?au+' ta audio':'',nf?nf+' ta fayl':''].filter(Boolean).join(', ')||'ma\'lumot';
   $('#sheetBody').innerHTML=`<div class="bar" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><h2 style="flex:1">Qaysi obyektga qo'shay?</h2><button class="btn ghost" data-x="close" aria-label="Yopish">✕</button></div>
   <p class="meta">Kelgan: ${esc(parts)}${p.skipped?` (${p.skipped} ta fayl juda katta yoki o'qib bo'lmadi — 25 MB gacha)`:''}</p>
-  ${t?`<div class="msg">${esc(t.slice(0,400))}${t.length>400?'…':''}</div>`:''}
+  ${loc?`<div class="donebar" style="background:color-mix(in srgb,var(--acc) 9%,var(--card));border-color:color-mix(in srgb,var(--acc) 30%,transparent)"><svg style="color:var(--acc)"><use href="#i-pin"/></svg><span style="flex:1">Lokatsiya: <b>${fmt(loc.lat)}, ${fmt(loc.lng)}</b><br><small class="meta">Obyektga GPS nuqtasi sifatida saqlanadi (GPS bo'lsa — qo'shimcha nuqta)</small></span></div>`:''}
+  ${t&&!onlyLoc?`<div class="msg">${esc(t.slice(0,400))}${t.length>400?'…':''}</div>`:''}
   <div class="picklist">${recs.map(r=>`<button class="btn" data-pick="${esc(r.id)}">${esc(r.title||'Nomsiz')} <span class="meta">· ${esc(r.type)}</span></button>`).join('')}
   <button class="btn pri" data-pick="__new">+ Yangi obyekt yaratish</button></div>`;
   sheet.classList.add('on');
   $('#sheetBody').onclick=async e=>{if(e.target.closest('[data-x]')){sheet.classList.remove('on');return}const b=e.target.closest('[data-pick]');if(!b)return;
     let r=b.dataset.pick==='__new'?null:recs.find(x=>x.id===b.dataset.pick);
     if(!r){r=blank();r.title='Yangi obyekt (Telegram)';r.measures=[];r.createdAt=Date.now()}
-    const now=Date.now();
-    if(t)(r.msgs=r.msgs||[]).push({date:now,src:'Ulashilgan',text:t});
+    const now=Date.now();let lm='';
+    if(loc)lm=addLoc(r,loc,'Telegram lokatsiya');
+    if(t&&!onlyLoc)(r.msgs=r.msgs||[]).push({date:now,src:'Ulashilgan',text:t});
     (r.photos=r.photos||[]).push(...(p.images||[]));
     (r.audios=r.audios||[]).push(...(p.audios||[]).map(a=>({...a,date:now,text:''})));
     (r.files=r.files||[]).push(...(p.files||[]).map(f=>({...f,date:now})));
-    r.updatedAt=now;await store.put(r);await load();renderAll();toast('Qo\'shildi: '+(r.title||''));openRec(r.id)}}
+    r.updatedAt=now;await store.put(r);await load();renderAll();toast('Qo\'shildi: '+(r.title||'')+(lm?' · lokatsiya: '+lm:''));openRec(r.id);if(loc)setTimeout(fillAddrs,600)}}
 window.__share=()=>{try{const s=Android.takeShared();if(s)showShared(JSON.parse(s))}catch(e){}};
 
 /* ---------- boshqa AI ilovalariga yuborish ---------- */
