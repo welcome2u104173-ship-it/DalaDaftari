@@ -16,6 +16,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.util.Base64
 import android.webkit.JavascriptInterface
+import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
@@ -29,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -197,6 +199,43 @@ class Bridge(private val act: MainActivity) {
     @JavascriptInterface
     fun speechStop() {
         act.runOnUiThread { speech?.stopListening() }
+    }
+
+    // ---------------- Boshqa AI ilovalariga yuborish ----------------
+
+    /** Savol matni va rasmlarni GPT, Claude, Gemini kabi ilovalarga yuboradi (Android ulashish oynasi orqali). */
+    @JavascriptInterface
+    fun shareToAi(text: String, imagesJson: String) {
+        val dir = File(act.cacheDir, "share").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+        val arr = try { JSONArray(imagesJson) } catch (_: Exception) { JSONArray() }
+        val uris = ArrayList<Uri>()
+        for (i in 0 until minOf(arr.length(), 8)) {
+            try {
+                val bytes = Base64.decode(arr.getString(i).substringAfter(","), Base64.DEFAULT)
+                val f = File(dir, "rasm_${i + 1}.jpg")
+                f.writeBytes(bytes)
+                uris += FileProvider.getUriForFile(act, act.packageName + ".files", f)
+            } catch (_: Exception) {}
+        }
+        val send = when {
+            uris.isEmpty() -> Intent(Intent.ACTION_SEND).apply { type = "text/plain" }
+            uris.size == 1 -> Intent(Intent.ACTION_SEND).apply { type = "image/jpeg"; putExtra(Intent.EXTRA_STREAM, uris[0]) }
+            else -> Intent(Intent.ACTION_SEND_MULTIPLE).apply { type = "image/jpeg"; putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris) }
+        }
+        send.putExtra(Intent.EXTRA_TEXT, text)
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (uris.isNotEmpty()) {
+            val clip = ClipData.newUri(act.contentResolver, "rasm", uris[0])
+            uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
+            send.clipData = clip
+        }
+        act.runOnUiThread {
+            // Ba'zi AI ilovalari rasm bilan birga matnni qabul qilmaydi — shuning uchun matn xotiraga ham ko'chiriladi
+            act.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("AI savol", text))
+            try {
+                act.startActivity(Intent.createChooser(send, "AI ilovasini tanlang").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            } catch (_: Exception) {}
+        }
     }
 
     // ---------------- Navigatsiya ----------------
