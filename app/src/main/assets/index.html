@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f6e8c">
+<title>Dala daftari</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical field tool for engineers on site
+   IDEA: a surveyor's field book — graph-paper header, ruled entries
+   PICTURE: the working list of site records itself, then a GPS plot on graph paper
+   COLOUR and TYPE: survey teal band, white paper, safety-orange actions; Archivo + Inter
+   LAYOUT: one column app, bottom nav, sheets for detail */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1316);--paper:light-dark(#f3f5f6,#182026);--ink:light-dark(#141a1f,#edf1f3);--mute:light-dark(#5a6670,#9aa7b1);--line:light-dark(#d8dee2,#2a343b);--acc:light-dark(#e8501a,#ff6b36);--accInk:#fff;--sup:light-dark(#0f6e8c,#13607a);--ok:light-dark(#1d7a46,#4cc282);--warn:light-dark(#a86200,#f0a43a);--bad:light-dark(#c42b1c,#ff6b5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-pin" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5" fill="currentColor"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.5" d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-ai" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></symbol>
+<symbol id="i-ruler" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/></symbol>
+</svg>
+
+<style>
+.top{position:sticky;top:0;z-index:4;background:var(--sup);color:#fff;background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px);background-size:18px 18px;padding:10px 0}
+.top .wrap{display:flex;align-items:center;gap:8px}
+.top h1{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.top p{margin:0;opacity:.8;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){#netTxt{display:none}.chip{padding:4px 8px}}
+.top .grow{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:4px 10px;font-size:13px;font-weight:600;background:rgba(255,255,255,.16);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#7dffb0}
+.dot.off{background:#ffc45c}
+</style>
+<header class="top"><div class="wrap">
+  <div class="grow"><h1>Dala daftari</h1><p>Yig'ish · tekshirish · AI tahlil</p></div>
+  <span class="chip" id="netChip"><span class="dot" id="netDot"></span><span id="netTxt">Onlayn</span></span>
+  <span class="chip" id="cntChip">0 yozuv</span>
+</div></header>
+
+<style>
+.view{display:none;padding:12px 0}
+.view.on{display:block}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.in,select.in,textarea.in{width:100%;min-height:44px;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:10px 12px;font-size:16px}
+textarea.in{min-height:110px;resize:vertical}
+.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px 14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;justify-content:center;white-space:nowrap}
+.btn svg{width:20px;height:20px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.btn.sup{background:var(--sup);border-color:var(--sup);color:#fff}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn[disabled]{opacity:.5;cursor:default}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
+.fchip{flex:none;min-height:36px;border-radius:99px;border:1px solid var(--line);background:var(--bg);padding:4px 12px;font-size:14px;font-weight:500}
+.fchip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card{display:grid;grid-template-columns:60px minmax(0,1fr);gap:12px;padding:10px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:var(--bg);width:100%;text-align:left;transition:transform .12s}
+.card:active{transform:scale(.985)}
+.thumb{width:60px;height:60px;border-radius:10px;background:var(--paper);object-fit:cover;display:grid;place-items:center;color:var(--mute)}
+.thumb svg{width:26px;height:26px}
+.card h3{font-size:17px;font-weight:600;font-family:Inter,sans-serif}
+.meta{color:var(--mute);font-size:14px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:13px;border-radius:6px;padding:1px 8px;background:var(--paper);white-space:nowrap}
+.tag.w{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.tag.b{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.tag.s{color:var(--sup);background:color-mix(in srgb,var(--sup) 14%,transparent)}
+.empty{text-align:center;padding:48px 16px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute)}
+.exp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}.exp .btn{padding:8px 4px;font-size:14px}
+</style>
+<main class="wrap">
+<section class="view" id="v-yozuvlar">
+  <div class="bar"><input class="in" id="q" type="search" placeholder="Qidirish: nom, manzil, izoh…" style="flex:1"></div>
+  <div class="chips" id="fchips"></div>
+  <div id="list"></div>
+  <div class="exp">
+    <button class="btn" id="expJson">JSON</button>
+    <button class="btn" id="expCsv">CSV</button>
+    <button class="btn" id="cpJson">Nusxa</button>
+    <label class="btn">Import<input type="file" id="impFile" accept=".json,application/json" hidden></label>
+  </div>
+  <p class="note" id="storeNote">Ma'lumot telefonda saqlanadi. Zaxira uchun JSON eksport qiling.</p>
+</section>
+
+<style>
+.form h2{font-size:22px;margin-bottom:2px}
+.sec{background:var(--paper);border-radius:16px;padding:14px;margin-top:12px}
+.sec .in{background:var(--bg)}
+.sec h3{font-size:16px;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.sec h3 svg{width:20px;height:20px;color:var(--sup)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label.f{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-bottom:10px}
+label.f .in{color:var(--ink)}
+label.f .in{margin-top:4px}
+.req{color:var(--bad)}
+.gps{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.gpsv{font-variant-numeric:tabular-nums;font-size:15px}
+.mrow{display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr)) 44px;gap:6px;align-items:end;margin-bottom:8px}
+.mrow .in{padding:8px;min-height:44px}
+.mres{grid-column:1/-1;font-size:14px;color:var(--mute);margin-top:-2px}
+.mres b{color:var(--ink);font-variant-numeric:tabular-nums}
+.mhead{display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr)) 44px;gap:6px;font-size:12px;color:var(--mute)}
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:10px}
+.ph div{position:relative}
+.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+.ph button{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:18px;line-height:1}
+.mic.live{background:var(--bad);border-color:var(--bad);color:#fff}
+.partial{font-size:14px;color:var(--mute);font-style:italic;min-height:1.4em}
+.savebar{position:sticky;bottom:86px;display:flex;gap:8px;padding:12px 0;background:linear-gradient(transparent,var(--bg) 30%)}
+.savebar .btn{flex:1}
+@media(max-width:340px){.g2{grid-template-columns:1fr}}
+@media(max-width:600px){.mrow,.mhead{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 44px}.mrow .nm{grid-column:1/-1}.mhead .nm{display:none}.mrow .q{grid-column:auto}.mhead{display:none}}
+</style>
+<section class="view form" id="v-yangi">
+  <h2 id="formTitle">Yangi yozuv</h2>
+
+  <div class="sec">
+    <h3><svg><use href="#i-list"/></svg>Anketa</h3>
+    <label class="f">Obyekt nomi <span class="req">*</span><input class="in" id="f-title" placeholder="Masalan: 12-maktab sport zali"></label>
+    <div class="g2">
+      <label class="f">Obyekt turi<select class="in" id="f-type"></select></label>
+      <label class="f">Holati<select class="in" id="f-state"></select></label>
+      <label class="f">Mas'ul shaxs<input class="in" id="f-person" placeholder="F.I.Sh."></label>
+      <label class="f">Telefon<input class="in" id="f-phone" type="tel" inputmode="tel" placeholder="+998 __ ___ __ __"></label>
+    </div>
+    <label class="f">Manzil<input class="in" id="f-address" placeholder="Viloyat, tuman, ko'cha"></label>
+  </div>
+
+  <div class="sec">
+    <h3><svg><use href="#i-pin"/></svg>GPS joylashuv</h3>
+    <div class="gps">
+      <button class="btn sup" id="gpsBtn"><svg><use href="#i-pin"/></svg>Joylashuvni olish</button>
+      <span class="gpsv" id="gpsVal">Hali olinmagan</span>
+    </div>
+    <p class="note" id="gpsMsg"></p>
+    <div class="g2">
+      <label class="f">Kenglik (lat)<input class="in" id="f-lat" inputmode="decimal" placeholder="41.311"></label>
+      <label class="f">Uzunlik (lng)<input class="in" id="f-lng" inputmode="decimal" placeholder="69.279"></label>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3><svg><use href="#i-ruler"/></svg>O'lchovlar</h3>
+    <p class="note" style="margin-top:-6px">Uzunlik, en, balandlik metrda. Uchalasi bo'lsa — hajm (m³), ikkitasi — maydon (m²), bittasi — uzunlik (m).</p>
+    <div class="mhead"><span class="nm">Element</span><span>Uzunlik</span><span>En</span><span>Balandlik</span><span>Soni</span><span></span></div>
+    <div id="measures"></div>
+    <button class="btn" id="addM"><svg><use href="#i-plus"/></svg>O'lchov qo'shish</button>
+    <p class="meta" id="mTotal" style="margin-top:10px"></p>
+  </div>
+
+  <div class="sec">
+    <h3><svg><use href="#i-cam"/></svg>Rasmlar</h3>
+    <div class="bar">
+      <label class="btn sup"><svg><use href="#i-cam"/></svg>Suratga olish<input type="file" id="camIn" accept="image/*" capture="environment" hidden></label>
+      <label class="btn">Galereyadan<input type="file" id="galIn" accept="image/*" multiple hidden></label>
+    </div>
+    <div class="ph" id="photos"></div>
+  </div>
+
+  <div class="sec">
+    <h3><svg><use href="#i-mic"/></svg>Izoh (ovoz yoki matn)</h3>
+    <div class="bar">
+      <button class="btn mic" id="micBtn" hidden><svg><use href="#i-mic"/></svg><span>Gapirish</span></button>
+      <select class="in" id="micLang" style="width:auto" hidden><option value="uz-UZ">O'zbekcha</option><option value="ru-RU">Русский</option><option value="en-US">English</option></select>
+    </div>
+    <p class="partial" id="partial"></p>
+    <textarea class="in" id="f-notes" placeholder="Obyekt holati, kamchiliklar, kuzatuvlar…"></textarea>
+    <p class="note" id="micNote"></p>
+  </div>
+
+  <div class="savebar">
+    <button class="btn" id="cancelBtn">Bekor qilish</button>
+    <button class="btn pri" id="saveBtn">Saqlash</button>
+  </div>
+</section>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.tile{background:var(--paper);border-radius:14px;padding:12px}
+.tile b{display:block;font:800 clamp(22px,5vw,30px)/1.1 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--mute)}
+.ai{background:color-mix(in srgb,var(--sup) 8%,var(--bg));border:1px solid color-mix(in srgb,var(--sup) 35%,transparent);border-radius:16px;padding:16px;margin-bottom:22px}
+.ai h2{font-size:22px;display:flex;gap:8px;align-items:center}
+.ai h2 svg{width:22px;height:22px;color:var(--acc)}
+.ai .out{white-space:pre-wrap;margin-top:12px;font-size:15px}
+.issue{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.issue:last-child{border-bottom:0}
+.sev{font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;height:fit-content;white-space:nowrap}
+.sev.b{background:var(--bad);color:#fff}.sev.w{background:var(--warn);color:#fff}.sev.i{background:var(--sup);color:#fff}
+.lnk{display:inline;text-align:left;font-size:15px;cursor:pointer}
+.issue a,.issue button.lnk,.grp button.lnk{color:var(--sup);font-weight:600;background:none;border:0;padding:0;text-decoration:underline}
+.h3s{font-size:18px;margin:22px 0 10px}
+.brow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px;margin-bottom:6px}
+.brow i{display:block;height:14px;background:var(--sup);border-radius:3px}
+.brow b{text-align:right;font-variant-numeric:tabular-nums}
+.fig{position:relative;min-height:280px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+@media(max-width:600px){.tile{padding:10px 8px}.tile span{font-size:12px}}
+.grp{padding:10px 0;border-bottom:1px solid var(--line)}.grp:last-child{border-bottom:0}.grp ul{list-style:none;margin:6px 0 0;padding:0}.grp li{display:flex;gap:8px;align-items:baseline;font-size:14.5px;padding:3px 0}.grp li .sev{flex:none}
+</style>
+<section class="view" id="v-tahlil">
+  <div class="tiles" id="tiles"></div>
+
+  <div class="ai">
+    <h2><svg><use href="#i-ai"/></svg>Tekshiruv va AI maslahat</h2>
+    <p class="note" id="aiNote">Avval mahalliy tekshiruv natijalari ko'rsatiladi. "AI tahlil" barcha yozuvlarni (rasmlar bilan) tekshirib, xatolar va maslahatlar beradi.</p>
+    <div class="bar" style="margin-top:10px"><button class="btn pri" id="aiAll"><svg><use href="#i-ai"/></svg>AI bilan to'liq tahlil</button><button class="btn ghost" id="aiStop" hidden>To'xtatish</button></div>
+    <div id="issues"></div>
+    <div class="out" id="aiOut"></div>
+  </div>
+
+  <h3 class="h3s">Obyekt turlari bo'yicha</h3><div id="byType"></div>
+  <h3 class="h3s">Holati bo'yicha</h3><div id="byState"></div>
+  <h3 class="h3s">Jami o'lchovlar</h3><div id="byUnit" class="meta"></div>
+  <h3 class="h3s">GPS nuqtalar xaritasi</h3>
+  <div class="fig"><svg id="gpsPlot" role="img" aria-label="GPS nuqtalari joylashuvi"></svg></div>
+  <p class="note">Nuqtalar bir-biriga nisbatan joylashuvi; nomini bosib xaritada oching.</p>
+</section>
+</main>
+
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+.nav a{flex:1;max-width:180px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:600;color:var(--mute);text-decoration:none;padding:6px;border-radius:10px;min-height:52px;justify-content:center}
+.nav a svg{width:22px;height:22px}
+.nav a.on{color:var(--sup)}
+.nav a.add{flex:none;width:60px;height:60px;min-height:0;border-radius:50%;color:var(--accInk);background:var(--acc);margin-top:-22px;box-shadow:0 6px 16px color-mix(in srgb,var(--acc) 40%,transparent);font-size:0;gap:0}
+.nav a.add svg{width:28px;height:28px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:10;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.sheet>div{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 16px 28px}
+.sheet h2{font-size:24px}
+.dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:4px 12px;font-size:15px;margin:12px 0}
+.dl dt{color:var(--mute)}.dl dd{margin:0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw}
+.toast.on{opacity:1}
+</style>
+<nav class="nav">
+  <a href="#yozuvlar" data-v="yozuvlar"><svg><use href="#i-list"/></svg>Yozuvlar</a>
+  <a href="#yangi" data-v="yangi" class="add" aria-label="Yangi yozuv"><svg><use href="#i-plus"/></svg>Yangi</a>
+  <a href="#tahlil" data-v="tahlil"><svg><use href="#i-ai"/></svg>Tahlil</a>
+</nav>
+<div class="sheet" id="sheet"><div id="sheetBody"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TYPES=['Bino','Yo\'l','Ko\'prik','Kommunikatsiya','Obodonlashtirish','Boshqa'];
+const STATES=['Yangi qurilish','Ish jarayonida','Ta\'mirlash kerak','Avariya holati','Tugallangan'];
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('uz-UZ');
+const fdate=t=>{const d=new Date(t);return d.toLocaleDateString('uz-UZ')+' '+d.toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'})};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)};
+
+/* ---------- storage (IndexedDB, memory fallback) ---------- */
+const store={db:null,mem:new Map(),
+  async open(){try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('dala-daftari',1);r.onupgradeneeded=()=>r.result.createObjectStore('rec',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}catch(e){this.db=null;$('#storeNote').textContent='Diqqat: bu brauzerda doimiy saqlash ishlamadi — sahifa yopilsa ma\'lumot yo\'qoladi. Eksport qiling.'}},
+  req(mode,fn){return new Promise((res,rej)=>{const r=fn(this.db.transaction('rec',mode).objectStore('rec'));r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+  async all(){return this.db?this.req('readonly',s=>s.getAll()):[...this.mem.values()]},
+  async put(o){if(!this.db){this.mem.set(o.id,o);return}try{await this.req('readwrite',s=>s.put(o))}catch(e){toast('Saqlashda xato: '+(e?.name||''))}},
+  async del(id){if(!this.db){this.mem.delete(id);return}await this.req('readwrite',s=>s.delete(id))}
+};
+let recs=[];
+const load=async()=>{recs=(await store.all()).sort((a,b)=>b.createdAt-a.createdAt);$('#cntChip').textContent=recs.length+' yozuv'};
+
+/* ---------- measurements ---------- */
+const calc=m=>{const l=+m.l||0,w=+m.w||0,h=+m.h||0,q=m.q===''||m.q==null?1:+m.q||0;
+  if(l&&w&&h)return{v:l*w*h*q,u:'m³'};if(l&&w)return{v:l*w*q,u:'m²'};if(l)return{v:l*q,u:'m'};if(q&&m.q!=='')return{v:q,u:'dona'};return{v:0,u:''}};
+const totals=list=>{const t={};list.forEach(m=>{const r=calc(m);if(r.u)t[r.u]=(t[r.u]||0)+r.v});return t};
+const totStr=t=>Object.entries(t).map(([u,v])=>fmt(v)+' '+u).join(' · ');
+
+/* ---------- validation (offline rules) ---------- */
+function check(r,all){const out=[];const add=(sev,msg)=>out.push({sev,msg,id:r.id,title:r.title});
+  if(!r.title?.trim())add('b','Obyekt nomi kiritilmagan');
+  if(!r.gps)add('w','GPS joylashuv yo\'q');
+  else{const{lat,lng}=r.gps;if(!(lat>=-90&&lat<=90&&lng>=-180&&lng<=180))add('b','GPS koordinata noto\'g\'ri: '+lat+', '+lng);
+    else if(!(lat>=37&&lat<=46&&lng>=55&&lng<=74))add('w','GPS O\'zbekiston hududidan tashqarida ('+fmt(lat)+', '+fmt(lng)+') — lat/lng almashib qolmaganmi?');
+    if(r.gps.acc>50)add('i','GPS aniqligi past (±'+Math.round(r.gps.acc)+' m)')}
+  if(!r.photos?.length)add('w','Rasm qo\'shilmagan');
+  if(!r.address?.trim())add('i','Manzil ko\'rsatilmagan');
+  if(!r.notes?.trim())add('i','Izoh yozilmagan');
+  if(r.phone&&!/^\+?998\d{9}$/.test(r.phone.replace(/[\s()-]/g,'')))add('w','Telefon raqami formati noto\'g\'ri: '+r.phone);
+  (r.measures||[]).forEach((m,i)=>{const n=m.n||('#'+(i+1));const vals=[['uzunlik',m.l],['en',m.w],['balandlik',m.h],['soni',m.q]];
+    vals.forEach(([k,v])=>{if(v!==''&&v!=null&&isNaN(+v))add('b',n+': '+k+' raqam emas ("'+v+'")');else if(+v<0)add('b',n+': '+k+' manfiy');});
+    if(!(+m.l)&&!(+m.w)&&!(+m.h)&&!(+m.q))add('w',n+': o\'lchov qiymatlari bo\'sh');
+    if(+m.h>60)add('w',n+': balandlik '+m.h+' m — juda katta, sm/mm bilan adashilmaganmi?');
+    if(+m.l>2000||+m.w>2000)add('w',n+': '+Math.max(+m.l||0,+m.w||0)+' m — juda katta qiymat, birlikni tekshiring');
+    if((+m.l&&+m.l<0.01)||(+m.w&&+m.w<0.01)||(+m.h&&+m.h<0.01))add('w',n+': 1 sm dan kichik qiymat — birlik xatosi bo\'lishi mumkin');
+    if(m.q!==''&&m.q!=null&&+m.q%1!==0)add('i',n+': soni butun emas ('+m.q+')')});
+  if(r.state==='Avariya holati'&&(r.photos?.length||0)<2)add('w','Avariya holatidagi obyektga kamida 2 ta rasm tavsiya etiladi');
+  const dup=all.filter(x=>x.id!==r.id&&x.title?.trim().toLowerCase()===r.title?.trim().toLowerCase());
+  if(dup.length)add('i','Shu nomli boshqa yozuv ham bor (takror bo\'lishi mumkin)');
+  if(r.gps)all.forEach(x=>{if(x.id<r.id&&x.gps&&x.title!==r.title&&Math.abs(x.gps.lat-r.gps.lat)<0.0002&&Math.abs(x.gps.lng-r.gps.lng)<0.0002)add('i','"'+x.title+'" bilan bir xil joyda (≈20 m)')});
+  return out}
+const sevW={b:0,w:1,i:2},sevTxt={b:'Xato',w:'Diqqat',i:'Eslatma'};
+
+/* ---------- list view ---------- */
+let filt='Hammasi';
+function renderList(){
+  $('#fchips').innerHTML=['Hammasi',...TYPES,'Xatolik bor'].map(t=>`<button class="fchip${t===filt?' on':''}" data-f="${esc(t)}">${esc(t)}</button>`).join('');
+  const q=$('#q').value.trim().toLowerCase();
+  const L=recs.filter(r=>(filt==='Hammasi'||r.type===filt||(filt==='Xatolik bor'&&check(r,recs).some(i=>i.sev==='b')))&&(!q||[r.title,r.address,r.notes,r.person].join(' ').toLowerCase().includes(q)));
+  $('#list').innerHTML=L.length?L.map(r=>{const iss=check(r,recs),nb=iss.filter(i=>i.sev==='b').length,nw=iss.filter(i=>i.sev==='w').length,t=totStr(totals(r.measures||[]));
+    return `<button class="card" data-id="${esc(r.id)}">${r.photos?.[0]?`<img class="thumb" src="${esc(r.photos[0])}" alt="">`:`<span class="thumb"><svg><use href="#i-cam"/></svg></span>`}
+    <span><h3>${esc(r.title||'Nomsiz')}</h3><span class="meta">${esc(r.type)} · ${esc(r.state)} · ${esc(fdate(r.createdAt))}</span>
+    <span class="tags">${r.sample?'<span class="tag s">Namuna</span>':''}${r.gps?'<span class="tag">GPS</span>':''}${r.photos?.length?`<span class="tag">${r.photos.length} rasm</span>`:''}${t?`<span class="tag">${esc(t)}</span>`:''}${nb?`<span class="tag b">${nb} xato</span>`:''}${nw?`<span class="tag w">${nw} ogohl.</span>`:''}</span></span></button>`}).join('')
+    :`<div class="empty">${recs.length?'Hech narsa topilmadi.':'Hali yozuv yo\'q. Pastdagi "Yangi" tugmasini bosing.'}</div>`;
+}
+$('#q').addEventListener('input',renderList);
+$('#fchips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;renderList()}});
+$('#list').addEventListener('click',e=>{const c=e.target.closest('[data-id]');if(c)openRec(c.dataset.id)});
+
+/* ---------- detail sheet ---------- */
+const sheet=$('#sheet');
+sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')sheet.classList.remove('on')});
+function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=check(r,recs).sort((a,b)=>sevW[a.sev]-sevW[b.sev]);
+  const ms=r.measures||[];
+  $('#sheetBody').innerHTML=`<div class="bar" style="justify-content:space-between"><h2>${esc(r.title||'Nomsiz')}</h2><button class="btn ghost" data-a="close" aria-label="Yopish">✕</button></div>
+  <dl class="dl"><dt>Turi</dt><dd>${esc(r.type)}</dd><dt>Holati</dt><dd>${esc(r.state)}</dd><dt>Mas'ul</dt><dd>${esc(r.person||'—')} ${esc(r.phone||'')}</dd><dt>Manzil</dt><dd>${esc(r.address||'—')}</dd>
+  <dt>GPS</dt><dd>${r.gps?`<a href="https://www.openstreetmap.org/?mlat=${+r.gps.lat}&mlon=${+r.gps.lng}#map=18/${+r.gps.lat}/${+r.gps.lng}" target="_blank" rel="noopener">${fmt(r.gps.lat)}, ${fmt(r.gps.lng)}</a>${r.gps.acc?' (±'+Math.round(r.gps.acc)+' m)':''}`:'—'}</dd>
+  <dt>Sana</dt><dd>${esc(fdate(r.createdAt))}</dd></dl>
+  ${ms.length?`<table><thead><tr><th>Element</th><th class="n">U×E×B</th><th class="n">Soni</th><th class="n">Natija</th></tr></thead><tbody>${ms.map(m=>{const c=calc(m);return`<tr><td>${esc(m.n||'—')}</td><td class="n">${esc([m.l,m.w,m.h].filter(x=>x!==''&&x!=null).join('×')||'—')}</td><td class="n">${esc(m.q||1)}</td><td class="n">${c.u?fmt(c.v)+' '+c.u:'—'}</td></tr>`}).join('')}</tbody></table><p class="meta">Jami: ${esc(totStr(totals(ms))||'—')}</p>`:''}
+  ${r.photos?.length?`<div class="ph">${r.photos.map(p=>`<div><img src="${esc(p)}" alt="Obyekt rasmi"></div>`).join('')}</div>`:''}
+  ${r.notes?`<h3 class="h3s">Izoh</h3><p style="white-space:pre-wrap">${esc(r.notes)}</p>`:''}
+  <h3 class="h3s">Tekshiruv</h3>${iss.length?iss.map(i=>`<div class="issue"><span class="sev ${i.sev}">${sevTxt[i.sev]}</span><span>${esc(i.msg)}</span></div>`).join(''):'<p class="meta">Muammo topilmadi ✓</p>'}
+  <div id="recAi">${r.ai?`<h3 class="h3s">AI xulosa</h3><div style="white-space:pre-wrap">${esc(r.ai)}</div>`:''}</div>
+  <div class="bar" style="margin-top:16px"><button class="btn pri" data-a="ai" ${aiReady()?'':'hidden'}><svg><use href="#i-ai"/></svg>AI tahlil</button><button class="btn" data-a="edit">Tahrirlash</button><button class="btn danger" data-a="del">O'chirish</button></div>`;
+  sheet.classList.add('on');
+  $('#sheetBody').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
+    if(a==='close')sheet.classList.remove('on');
+    if(a==='edit'){sheet.classList.remove('on');startEdit(r)}
+    if(a==='del'){const b=e.target.closest('[data-a]');if(b.dataset.sure){await store.del(r.id);await load();sheet.classList.remove('on');renderAll();toast('O\'chirildi')}else{b.dataset.sure=1;b.textContent='Rostdan o\'chirilsinmi? Yana bosing'}}
+    if(a==='ai')aiOne(r,e.target.closest('[data-a]'))};
+}
+
+/* ---------- form ---------- */
+let draft=null,editing=false;
+const blank=()=>({id:uid(),title:'',type:TYPES[0],state:STATES[0],person:'',phone:'',address:'',notes:'',gps:null,measures:[{n:'',l:'',w:'',h:'',q:''}],photos:[]});
+$('#f-type').innerHTML=TYPES.map(t=>`<option>${esc(t)}</option>`).join('');
+$('#f-state').innerHTML=STATES.map(t=>`<option>${esc(t)}</option>`).join('');
+const F=['title','type','state','person','phone','address','notes'];
+function fillForm(){F.forEach(k=>$('#f-'+k).value=draft[k]||'');$('#f-lat').value=draft.gps?.lat??'';$('#f-lng').value=draft.gps?.lng??'';
+  $('#formTitle').textContent=editing?'Yozuvni tahrirlash':'Yangi yozuv';showGps();renderMeasures();renderPhotos()}
+F.forEach(k=>$('#f-'+k).addEventListener('input',e=>draft[k]=e.target.value));
+function startEdit(r){draft=JSON.parse(JSON.stringify(r));editing=true;fillForm();location.hash='yangi';if(location.hash==='#yangi')route()}
+function showGps(){$('#gpsVal').textContent=draft.gps?`${fmt(draft.gps.lat)}, ${fmt(draft.gps.lng)}${draft.gps.acc?' (±'+Math.round(draft.gps.acc)+' m)':''}`:'Hali olinmagan'}
+const manGps=()=>{const lat=parseFloat($('#f-lat').value.replace(',','.')),lng=parseFloat($('#f-lng').value.replace(',','.'));draft.gps=isFinite(lat)&&isFinite(lng)?{lat,lng,acc:null,t:Date.now(),manual:true}:null;showGps()};
+$('#f-lat').addEventListener('input',manGps);$('#f-lng').addEventListener('input',manGps);
+$('#gpsBtn').addEventListener('click',()=>{const msg=$('#gpsMsg');
+  if(!navigator.geolocation){msg.textContent='Bu qurilmada GPS mavjud emas — koordinatani qo\'lda kiriting.';return}
+  msg.textContent='Joylashuv aniqlanmoqda…';
+  navigator.geolocation.getCurrentPosition(p=>{draft.gps={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:p.coords.accuracy,t:Date.now()};$('#f-lat').value=draft.gps.lat;$('#f-lng').value=draft.gps.lng;showGps();msg.textContent='Joylashuv olindi.'},
+    err=>{msg.textContent=(err.code===1?'Joylashuvga ruxsat berilmadi':'Joylashuv olinmadi')+'. Test (web) rejimida brauzer GPSni bloklashi mumkin — koordinatani qo\'lda kiriting. APK versiyada avtomatik ishlaydi.'},
+    {enableHighAccuracy:true,timeout:15000,maximumAge:0})});
+
+function renderMeasures(){$('#measures').innerHTML=draft.measures.map((m,i)=>{const c=calc(m);return`<div class="mrow" data-i="${i}">
+  <input class="in nm" data-k="n" value="${esc(m.n)}" placeholder="Element (devor, plita…)" aria-label="Element nomi">
+  <input class="in" data-k="l" value="${esc(m.l)}" inputmode="decimal" placeholder="U, m" aria-label="Uzunlik">
+  <input class="in" data-k="w" value="${esc(m.w)}" inputmode="decimal" placeholder="E, m" aria-label="En">
+  <input class="in" data-k="h" value="${esc(m.h)}" inputmode="decimal" placeholder="B, m" aria-label="Balandlik">
+  <input class="in q" data-k="q" value="${esc(m.q)}" inputmode="numeric" placeholder="Soni" aria-label="Soni">
+  <button class="btn ghost" data-del="${i}" aria-label="O'chirish">✕</button>
+  <span class="mres" id="mr${i}">${c.u?'= <b>'+fmt(c.v)+' '+c.u+'</b>':''}</span></div>`}).join('');updTotal()}
+const updTotal=()=>{$('#mTotal').textContent=draft.measures.length?'Jami: '+(totStr(totals(draft.measures))||'—'):''};
+$('#measures').addEventListener('input',e=>{const row=e.target.closest('.mrow');if(!row)return;const i=+row.dataset.i,k=e.target.dataset.k;
+  draft.measures[i][k]=k==='n'?e.target.value:e.target.value.replace(',','.');const c=calc(draft.measures[i]);$('#mr'+i).innerHTML=c.u?'= <b>'+fmt(c.v)+' '+c.u+'</b>':'';updTotal()});
+$('#measures').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){draft.measures.splice(+d.dataset.del,1);renderMeasures()}});
+$('#addM').addEventListener('click',()=>{draft.measures.push({n:'',l:'',w:'',h:'',q:''});renderMeasures()});
+
+function shrink(file){return new Promise(res=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,1280/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.8))};img.onerror=()=>{URL.revokeObjectURL(u);res(null)};img.src=u})}
+async function addPhotos(e){for(const f of e.target.files){const d=await shrink(f);if(d)draft.photos.push(d)}e.target.value='';renderPhotos()}
+$('#camIn').addEventListener('change',addPhotos);$('#galIn').addEventListener('change',addPhotos);
+function renderPhotos(){$('#photos').innerHTML=draft.photos.map((p,i)=>`<div><img src="${esc(p)}" alt="Rasm ${i+1}"><button data-pdel="${i}" aria-label="Rasmni o'chirish">×</button></div>`).join('')}
+$('#photos').addEventListener('click',e=>{const d=e.target.closest('[data-pdel]');if(d){draft.photos.splice(+d.dataset.pdel,1);renderPhotos()}});
+
+$('#saveBtn').addEventListener('click',async()=>{if(!draft.title.trim()){toast('Obyekt nomini kiriting');$('#f-title').focus();return}
+  draft.measures=draft.measures.filter(m=>m.n||m.l||m.w||m.h||m.q);
+  const now=Date.now();if(!editing)draft.createdAt=now;draft.updatedAt=now;delete draft.sample;
+  await store.put(draft);await load();const iss=check(draft,recs).filter(i=>i.sev==='b').length;
+  draft=blank();editing=false;fillForm();location.hash='yozuvlar';toast(iss?`Saqlandi — ${iss} ta xato bor, tekshiring`:'Saqlandi')});
+$('#cancelBtn').addEventListener('click',()=>{draft=blank();editing=false;fillForm();location.hash='yozuvlar'});
+
+/* ---------- voice → text ---------- */
+let dict=null,SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,live=false;
+const notes=$('#f-notes');
+const appendTxt=t=>{t=t.trim();if(!t)return;notes.value=(notes.value.trim()?notes.value.trim()+' ':'')+t;draft.notes=notes.value};
+const setLive=v=>{live=v;$('#micBtn').classList.toggle('live',v);$('#micBtn span').textContent=v?'To\'xtatish':'Gapirish';if(!v)$('#partial').textContent=''};
+let spWant=false;
+const SPERR={'2':'Ovozni tanish uchun internet kerak','9':'Mikrofonga ruxsat berilmagan','12':'Bu til qo\'llab-quvvatlanmaydi — boshqa til tanlang','13':'Bu til hali yuklanmagan — boshqa til tanlang',not_granted:'Mikrofonga ruxsat berilmagan',unavailable:'Ovoz tanish xizmati topilmadi'};
+window.__sp=(ev,t)=>{if(ev==='partial')$('#partial').textContent=t;else if(ev==='final'){appendTxt(t);$('#partial').textContent=''}
+  else if(ev==='error'){if(!['6','7','5','8','11'].includes(t)){spWant=false;$('#micNote').textContent=SPERR[t]||('Ovoz xatosi: '+t)}}
+  else if(ev==='state'){if(t==='listening'){setLive(true);$('#micNote').textContent=''}else if(spWant)setTimeout(()=>{if(spWant)Android.speechStart($('#micLang').value)},200);else setLive(false)}};
+function micSetup(){const b=$('#micBtn');if(NATIVE){b.hidden=false;$('#micLang').hidden=false;return}if(dict||SR){b.hidden=false;$('#micLang').hidden=!!dict||!SR;$('#micNote').textContent=''}else $('#micNote').textContent='Ovozli kiritish bu brauzerda mavjud emas (Chrome\'da ochib ko\'ring). Matnni yozishingiz mumkin.'}
+$('#micBtn').addEventListener('click',()=>{
+  if(NATIVE){if(live||spWant){spWant=false;Android.speechStop();setLive(false)}else{spWant=true;setLive(true);Android.speechStart($('#micLang').value)}return}
+  if(dict){if(live){dict.stop().catch(()=>{});return}
+    dict.start().catch(e=>{setLive(false);if(e?.code==='not_granted'){$('#micBtn').hidden=true;$('#micNote').textContent='Mikrofonga ruxsat berilmadi.'}});return}
+  if(!SR)return;if(live&&rec){rec.stop();return}
+  rec=new SR();rec.lang=$('#micLang').value;rec.continuous=true;rec.interimResults=true;
+  rec.onresult=ev=>{let p='';for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i];if(r.isFinal)appendTxt(r[0].transcript);else p+=r[0].transcript}$('#partial').textContent=p};
+  rec.onend=()=>setLive(false);rec.onerror=ev=>{$('#micNote').textContent='Ovoz xatosi: '+ev.error+(ev.error==='network'?' (internet kerak)':'')};
+  try{rec.start();setLive(true)}catch(e){setLive(false)}});
+
+/* ---------- export / import ---------- */
+let downloads=null;
+const stamp=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+async function saveFile(name,text){
+  if(NATIVE){const r=Android.saveFile(name,name.endsWith('.csv')?'text/csv':'application/json',text);toast(r.startsWith('ERR')?'Saqlab bo\'lmadi':'Saqlandi: '+r);return}
+  if(downloads){try{await downloads.save({filename:name,data:new Blob([text])});toast('Fayl saqlandi')}catch(e){toast(e?.code==='declined'?'Bekor qilindi':'Saqlab bo\'lmadi — "Nusxa olish"dan foydalaning')}return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text]));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Yuklab olindi')}catch(e){toast('Yuklab bo\'lmadi — "Nusxa olish"dan foydalaning')}}
+const json=()=>JSON.stringify({app:'dala-daftari',v:1,exported:Date.now(),records:recs},null,1);
+$('#expJson').addEventListener('click',()=>saveFile('dala-daftari-'+stamp()+'.json',json()));
+$('#expCsv').addEventListener('click',()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['Sana','Nomi','Turi','Holati','Mas\'ul','Telefon','Manzil','Lat','Lng','O\'lchovlar','Jami','Rasmlar soni','Xatolar','Izoh']];
+  recs.forEach(r=>rows.push([fdate(r.createdAt),r.title,r.type,r.state,r.person,r.phone,r.address,r.gps?.lat,r.gps?.lng,(r.measures||[]).map(m=>`${m.n}: ${[m.l,m.w,m.h].filter(Boolean).join('x')} x${m.q||1}`).join('; '),totStr(totals(r.measures||[])),r.photos?.length||0,check(r,recs).filter(i=>i.sev==='b').map(i=>i.msg).join('; '),r.notes]));
+  saveFile('dala-daftari-'+stamp()+'.csv','﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n'))});
+$('#cpJson').addEventListener('click',async()=>{const t=JSON.stringify(recs.map(({photos,...r})=>({...r,photos:photos?.length||0})),null,1);try{if(NATIVE)Android.copyText(t);else await navigator.clipboard.writeText(t);toast('Nusxa olindi (rasmlarsiz)')}catch(e){toast('Nusxa olib bo\'lmadi')}});
+$('#impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());const L=Array.isArray(d)?d:d.records;let n=0;for(const r of L||[]){if(r&&r.id&&r.createdAt){await store.put(r);n++}}await load();renderAll();toast(n+' ta yozuv import qilindi')}catch(err){toast('Import xatosi: fayl noto\'g\'ri')}e.target.value=''});
+
+/* ---------- analysis view ---------- */
+function bars(el,obj){const max=Math.max(1,...Object.values(obj));const E=Object.entries(obj).filter(([,v])=>v);
+  $(el).innerHTML=E.length?E.map(([k,v])=>`<div class="brow"><span>${esc(k)}</span><i style="width:${v/max*100}%"></i><b>${v}</b></div>`).join(''):'<p class="meta">Ma\'lumot yo\'q</p>'}
+function renderStats(){
+  const all=recs.flatMap(r=>check(r,recs)),nb=all.filter(i=>i.sev==='b').length;
+  const T=totals(recs.flatMap(r=>r.measures||[]));
+  $('#tiles').innerHTML=[[recs.length,'yozuv'],[recs.reduce((s,r)=>s+(r.photos?.length||0),0),'rasm'],[recs.filter(r=>r.gps).length+'/'+recs.length,'GPS bilan'],[nb,'xato topildi']].map(([v,l])=>`<div class="tile"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+  const bt={},bs={};TYPES.forEach(t=>bt[t]=0);STATES.forEach(t=>bs[t]=0);recs.forEach(r=>{bt[r.type]=(bt[r.type]||0)+1;bs[r.state]=(bs[r.state]||0)+1});
+  bars('#byType',bt);bars('#byState',bs);
+  $('#byUnit').textContent=totStr(T)||'O\'lchovlar kiritilmagan';
+  const L=all.sort((a,b)=>sevW[a.sev]-sevW[b.sev]);
+  const G={};L.forEach(i=>(G[i.id]=G[i.id]||[]).push(i));const GL=Object.values(G).sort((a,b)=>sevW[a[0].sev]-sevW[b[0].sev]);
+  $('#issues').innerHTML=L.length?`<h3 class="h3s" style="margin-top:14px">Mahalliy tekshiruv: ${L.length} ta topilma</h3>`+GL.map(g=>`<div class="grp"><button class="lnk" data-open="${esc(g[0].id)}">${esc(g[0].title||'Nomsiz')}</button><ul>${g.map(i=>`<li><span class="sev ${i.sev}">${sevTxt[i.sev]}</span><span>${esc(i.msg)}</span></li>`).join('')}</ul></div>`).join(''):'<p class="meta" style="margin-top:12px">Mahalliy tekshiruv: muammo topilmadi ✓</p>';
+  drawGps()}
+$('#issues').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openRec(b.dataset.open)});
+$('#aiOut').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openRec(b.dataset.open)});
+const plot=$('#gpsPlot');
+function drawGps(){const W=plot.clientWidth,H=plot.clientHeight;if(!W)return;const P=recs.filter(r=>r.gps&&isFinite(r.gps.lat)&&isFinite(r.gps.lng));
+  let s='';for(let x=0;x<W;x+=24)s+=`<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="currentColor" opacity=".08"/>`;for(let y=0;y<H;y+=24)s+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="currentColor" opacity=".08"/>`;
+  if(!P.length){plot.innerHTML=s+`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="14">GPS nuqtalar yo'q</text>`;return}
+  const la=P.map(r=>r.gps.lat),lo=P.map(r=>r.gps.lng);let a0=Math.min(...la),a1=Math.max(...la),o0=Math.min(...lo),o1=Math.max(...lo);
+  const pad=.001;if(a1-a0<pad){a0-=pad;a1+=pad}if(o1-o0<pad){o0-=pad;o1+=pad}const m=40;
+  P.forEach(r=>{const x=m+(r.gps.lng-o0)/(o1-o0)*(W-2*m),y=H-m-(r.gps.lat-a0)/(a1-a0)*(H-2*m);const bad=check(r,recs).some(i=>i.sev==='b');
+    s+=`<a href="https://www.openstreetmap.org/?mlat=${+r.gps.lat}&mlon=${+r.gps.lng}#map=17/${+r.gps.lat}/${+r.gps.lng}" target="_blank" rel="noopener"><circle cx="${x}" cy="${y}" r="8" fill="${bad?'var(--bad)':'var(--acc)'}" stroke="var(--bg)" stroke-width="2"/>${W>420?`<text x="${x+12}" y="${y+4}" font-size="12" fill="currentColor">${esc((r.title||'').slice(0,22))}</text>`:''}</a>`});
+  plot.innerHTML=s}
+const ro=new ResizeObserver(drawGps);ro.observe(plot);
+
+/* ---------- AI: Gemini Nano (telefon ichida) yoki Claude (web test) ---------- */
+const NATIVE=!!window.Android;
+let sample=null,imgOk=false,aiCtl=null,nano='',aiStopFlag=false,curJob=null;
+const aiReady=()=>NATIVE?nano==='available':!!sample;
+const nbWait={};
+window.__nb=(id,ev,data)=>{const w=nbWait[id];if(!w)return;if(ev==='progress'){w.onp&&w.onp(+data||0);return}delete nbWait[id];ev==='done'?w.res(data):w.rej(new Error(data||'xato'))};
+const nCall=(fn,args,onp)=>new Promise((res,rej)=>{const id=uid();nbWait[id]={res,rej,onp};curJob=id;try{Android[fn](id,...args)}catch(e){delete nbWait[id];rej(e)}});
+const brief=r=>({id:r.id,nomi:r.title,turi:r.type,holati:r.state,masul:r.person,telefon:r.phone,manzil:r.address,gps:r.gps?{lat:r.gps.lat,lng:r.gps.lng,aniqlik_m:r.gps.acc}:null,sana:fdate(r.createdAt),olchovlar:(r.measures||[]).map(m=>({element:m.n,uzunlik:m.l,en:m.w,balandlik:m.h,soni:m.q,natija:(c=>c.u?fmt(c.v)+' '+c.u:'')(calc(m))})),rasmlar_soni:r.photos?.length||0,izoh:r.notes,avtomatik_topilmalar:check(r,recs).map(i=>sevTxt[i.sev]+': '+i.msg)});
+const toBlob=d=>{const[h,b]=d.split(',');const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:h.slice(5).split(';')[0]})};
+const ROLE='Siz tajribali qurilish muhandisi va texnik nazorat mutaxassisisiz. Dala daftaridagi obyekt yozuvlarini tekshirasiz. Faqat o\'zbek tilida (lotin yozuvi), aniq va amaliy yozing.';
+const parseJ=t=>{t=String(t||'').replace(/```(json)?/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('json');return JSON.parse(t.slice(a,b+1))};
+const rk=x=>({yuqori:3,"o'rta":2,past:1}[x]||0);
+const aiText=o=>(o.xavf?'Xavf: '+o.xavf+'\n':'')+(o.xulosa||'')+(o.xatolar?.length?'\n\nXatolar:\n'+o.xatolar.map(x=>'• '+(x.daraja?x.daraja+': ':'')+x.matn).join('\n'):'')+(o.maslahat?.length?'\n\nMaslahat:\n'+o.maslahat.map(m=>'• '+m).join('\n'):'');
+const NROLE='You are an experienced construction engineer and technical supervisor in Uzbekistan. You check field survey records of construction objects.';
+const recPrompt=(r,withImg)=>`${NROLE}
+Check this record${withImg?' and the attached image (a collage of up to 3 site photos of this object)':''}. Find:
+- wrong or illogical measurements (unit mix-ups such as cm or mm entered as metres, impossible values, swapped fields)
+- contradictions between the state, the notes${withImg?' and the photos':''}
+- missing important information, suspicious GPS
+${withImg?'- problems visible in the photos (cracks, exposed rebar, leaks, broken elements) that the record does not mention\n':''}Measurements are in metres. Use the automatic findings as hints, do not just repeat them.
+Reply with JSON only. Every text value must be in Uzbek (Latin script):
+{"xatolar":[{"daraja":"xato|ogohlantirish|eslatma","matn":"..."}],"xavf":"past|o'rta|yuqori","xulosa":"1-2 gap","maslahat":["..."]}
+RECORD:
+${JSON.stringify(brief(r))}`;
+async function nanoRec(r){const imgs=(r.photos||[]).slice(0,3);let t;
+  try{t=await nCall('aiGenerate',[recPrompt(r,imgs.length>0),JSON.stringify(imgs)])}
+  catch(e){if(!imgs.length||aiStopFlag)throw e;t=await nCall('aiGenerate',[recPrompt(r,false),'[]'])}
+  let o;try{o=parseJ(t)}catch(e){o={xatolar:[],xavf:'',xulosa:String(t).trim(),maslahat:[]}}
+  r.aiObj=o;r.aiAt=r.updatedAt||r.createdAt;r.ai=aiText(o);await store.put(r);return o}
+async function nanoSummary(res){const L=res.slice().sort((a,b)=>rk(b.o.xavf)-rk(a.o.xavf)).slice(0,25).map(({r,o})=>({nomi:r.title,turi:r.type,holati:r.state,xavf:o.xavf,xulosa:String(o.xulosa||'').slice(0,140),xatolar_soni:(o.xatolar||[]).length}));
+  const t=await nCall('aiGenerate',[`${NROLE}
+Below are short results of checking ${res.length} objects. Give an overall assessment and practical advice: what to do first, which objects to revisit, how to improve data collection.
+Reply with JSON only, all text in Uzbek (Latin script):
+{"umumiy":"2-3 gap","maslahat":["..."]}
+OBJECTS:
+${JSON.stringify(L)}`,'[]']);
+  try{return parseJ(t)}catch(e){return{umumiy:String(t).trim(),maslahat:[]}}}
+async function nanoAll(){aiStopFlag=false;$('#aiAll').disabled=true;$('#aiStop').hidden=false;const out=$('#aiOut');const res=[];
+  try{for(let i=0;i<recs.length;i++){if(aiStopFlag)break;const r=recs[i];out.textContent=`AI tekshirmoqda: ${i+1}/${recs.length} — ${r.title||'Nomsiz'}…`;
+      const fresh=r.aiObj&&r.aiAt===(r.updatedAt||r.createdAt);res.push({r,o:fresh?r.aiObj:await nanoRec(r)})}
+    if(!res.length){out.textContent='To\'xtatildi.';return}
+    out.textContent='Umumiy maslahat tayyorlanmoqda…';
+    const s=aiStopFlag?{umumiy:'Tahlil to\'xtatildi — '+res.length+' ta obyekt ko\'rildi.',maslahat:[]}:await nanoSummary(res);
+    renderAi({umumiy:s.umumiy,maslahat:s.maslahat,xatolar:res.flatMap(({r,o})=>(o.xatolar||[]).map(x=>({id:r.id,nomi:r.title,daraja:x.daraja,matn:x.matn}))),obyektlar:res.map(({r,o})=>({id:r.id,nomi:r.title,xavf:o.xavf,xulosa:o.xulosa}))});renderList()}
+  catch(e){out.textContent=(aiStopFlag?'To\'xtatildi.':'AI xatosi: '+(e.message||e))+'\n\n'+localSummary()}
+  finally{$('#aiAll').disabled=false;$('#aiStop').hidden=true}}
+async function nanoInit(){try{nano=await nCall('aiStatus',[])}catch(e){nano='error'}
+  const n=$('#aiNote'),lbl=$('#aiAll').lastChild;lbl.textContent='AI bilan to\'liq tahlil';
+  if(nano==='available')n.textContent='Telefon ichidagi AI (Gemini Nano) tayyor — internetsiz ishlaydi. Har bir yozuv rasmlari bilan alohida tekshiriladi, so\'ng umumiy maslahat beriladi.';
+  else if(nano==='downloadable'){n.textContent='Gemini Nano modeli telefonga hali yuklanmagan. Bir marta yuklab olinadi (Wi-Fi tavsiya etiladi).';lbl.textContent='AI modelni yuklab olish'}
+  else if(nano==='downloading'){n.textContent='Gemini Nano yuklanmoqda… tayyor bo\'lishi bilan ishga tushadi.';setTimeout(nanoInit,15000)}
+  else n.textContent='Gemini Nano hozir ishlamayapti ('+nano+'). Mahalliy tekshiruv ishlayveradi.'}
+async function nanoDownload(){const n=$('#aiNote'),b=$('#aiAll');b.disabled=true;
+  try{await nCall('aiDownload',[],p=>{n.textContent='Yuklanmoqda: '+(p>0?Math.round(p/1048576)+' MB':'boshlandi…')});await nanoInit()}
+  catch(e){n.textContent='Yuklab bo\'lmadi: '+e.message}finally{b.disabled=false}}
+$('#aiAll').addEventListener('click',async()=>{
+  if(!aiReady()){if(NATIVE&&nano==='downloadable')return nanoDownload();$('#aiOut').textContent=localSummary();return}
+  if(!recs.length){toast('Tahlil uchun yozuv yo\'q');return}
+  if(NATIVE)return nanoAll();
+  aiCtl=new AbortController();$('#aiAll').disabled=true;$('#aiStop').hidden=false;const out=$('#aiOut');out.textContent='AI tahlil qilmoqda…';
+  const imgs=[];if(imgOk)recs.forEach(r=>(r.photos||[]).slice(0,2).forEach(p=>imgs.length<12&&imgs.push(toBlob(p))));
+  const prompt=`${ROLE}
+
+Quyida JSON ko'rinishida ${recs.length} ta yozuv bor (har birida mahalliy avtomatik tekshiruv topilmalari ham bor).${imgs.length?` Shuningdek ${imgs.length} ta rasm ilova qilingan (yozuvlar tartibida, har yozuvdan 2 tagacha).`:''}
+
+Vazifa:
+1) Ma'lumotlardagi XATOLARni toping: noto'g'ri yoki mantiqsiz o'lchovlar (birlik adashishi, imkonsiz qiymatlar), holat va izoh o'rtasidagi qarama-qarshilik, yetishmayotgan muhim ma'lumot, takroriy yozuvlar, GPS shubhalari. Rasmlarda ko'rinadigan, ammo yozuvda aks etmagan muammolarni ham ayting.
+2) Har bir obyekt bo'yicha qisqa XULOSA va XAVF darajasi.
+3) Umumiy MASLAHAT: birinchi navbatda nima qilish kerak, qaysi obyektlarga qayta borish kerak, ma'lumot yig'ishni qanday yaxshilash mumkin.
+
+Javobni faqat JSON qilib bering:
+{"xatolar":[{"id":"yozuv id","nomi":"...","daraja":"xato|ogohlantirish|eslatma","matn":"..."}],"obyektlar":[{"id":"...","nomi":"...","xavf":"past|o'rta|yuqori","xulosa":"..."}],"maslahat":["...","..."],"umumiy":"2-3 gaplik umumiy baho"}
+
+YOZUVLAR:
+${JSON.stringify(recs.map(brief))}`;
+  try{let v;const opts={signal:aiCtl.signal,modelTier:'complex',...(imgs.length?{images:imgs}:{})};
+    try{v=await sample.json(prompt,opts)}catch(e){if(e?.code)throw e;const r=await sample(prompt,opts);v=parseJ(r.text)}
+    renderAi(v)}
+  catch(e){out.textContent=e?.name==='AbortError'||e?.code==='aborted'?'To\'xtatildi.':e?.code==='not_granted'?'AI ishlatishga ruxsat berilmadi.':e?.code==='rate_limited'?'Juda ko\'p so\'rov — birozdan keyin qayta urinib ko\'ring.':'AI tahlil amalga oshmadi'+(e?.message?': '+e.message:'')+'\n\n'+localSummary()}
+  finally{$('#aiAll').disabled=false;$('#aiStop').hidden=true}});
+$('#aiStop').addEventListener('click',()=>{aiStopFlag=true;aiCtl?.abort();if(NATIVE&&curJob){try{Android.aiCancel(curJob)}catch(e){}const w=nbWait[curJob];if(w){delete nbWait[curJob];w.rej(new Error('stop'))}}});
+function renderAi(v){const out=$('#aiOut');const D={xato:'b',ogohlantirish:'w',eslatma:'i'};const xv={past:'i',"o'rta":'w',yuqori:'b'};
+  const X=(v?.xatolar||[]),O=(v?.obyektlar||[]).slice().sort((a,b)=>rk(b.xavf)-rk(a.xavf)),M=(v?.maslahat||[]);
+  out.innerHTML=`${v?.umumiy?`<h3 class="h3s">Umumiy baho</h3><p>${esc(v.umumiy)}</p>`:''}
+  ${M.length?`<h3 class="h3s">Maslahatlar</h3><ol>${M.map(m=>`<li>${esc(m)}</li>`).join('')}</ol>`:''}
+  ${O.length?`<h3 class="h3s">Obyektlar bo'yicha</h3>${O.map(o=>`<div class="issue"><span class="sev ${xv[o.xavf]||'i'}">xavf: ${esc(o.xavf||'?')}</span><span><button class="lnk" data-open="${esc(o.id)}">${esc(o.nomi||'')}</button> — ${esc(o.xulosa)}</span></div>`).join('')}`:''}
+  <h3 class="h3s">AI topgan xatolar (${X.length})</h3>${X.length?X.map(i=>`<div class="issue"><span class="sev ${D[i.daraja]||'i'}">${esc(i.daraja||'eslatma')}</span><span><button class="lnk" data-open="${esc(i.id)}">${esc(i.nomi||'')}</button> — ${esc(i.matn)}</span></div>`).join(''):'<p class="meta">Xato topilmadi.</p>'}`;
+  if(!NATIVE)O.forEach(async o=>{const r=recs.find(x=>x.id===o.id);if(r&&o.xulosa){r.ai='Xavf: '+(o.xavf||'?')+'\n'+o.xulosa;await store.put(r)}})}
+async function aiOne(r,btn){btn.disabled=true;const box=$('#recAi');box.innerHTML='<h3 class="h3s">AI xulosa</h3><div style="white-space:pre-wrap" id="recAiTxt">AI tekshirmoqda…</div>';const t=$('#recAiTxt');
+  try{if(NATIVE){aiStopFlag=false;await nanoRec(r);t.textContent=r.ai;btn.disabled=false;return}
+    const imgs=imgOk?(r.photos||[]).slice(0,6).map(toBlob):[];
+    const res=await sample(`${ROLE}\n\nBitta obyekt yozuvini tekshiring${imgs.length?' (rasmlar ilova qilingan)':''}. Yozing:\n1. Xatolar va shubhali ma'lumotlar\n2. Obyekt holati bahosi va xavf darajasi\n3. Rasmlarda ko'rinadigan muammolar\n4. Amaliy maslahat (keyingi qadamlar)\nQisqa, sarlavhali, markdown belgilarisiz.\n\nYOZUV:\n${JSON.stringify(brief(r))}`,{modelTier:'complex',...(imgs.length?{images:imgs}:{}),onText:({text})=>{t.textContent=text}});
+    t.textContent=res.text;r.ai=res.text;await store.put(r)}
+  catch(e){t.textContent=e?.code==='not_granted'?'AI ishlatishga ruxsat berilmadi.':'AI tahlil amalga oshmadi'+(e?.message?': '+e.message:'')+'.'}btn.disabled=false}
+function localSummary(){const all=recs.flatMap(r=>check(r,recs));const nb=all.filter(i=>i.sev==='b').length,nw=all.filter(i=>i.sev==='w').length;
+  const av=recs.filter(r=>r.state==='Avariya holati').map(r=>r.title),tm=recs.filter(r=>r.state==='Ta\'mirlash kerak').map(r=>r.title);
+  return`Mahalliy xulosa (AI ulanmagan — internet va Claude ulanishi kerak):\n• ${recs.length} ta yozuv, ${nb} ta xato, ${nw} ta ogohlantirish.\n${av.length?'• Birinchi navbatda avariya holatidagi obyektlar: '+av.join(', ')+'.\n':''}${tm.length?'• Ta\'mirlash kerak: '+tm.join(', ')+'.\n':''}${recs.some(r=>!r.gps)?'• GPSsiz yozuvlarga joylashuv qo\'shing.\n':''}${recs.some(r=>!r.photos?.length)?'• Rasmsiz yozuvlarga kamida 1–2 ta rasm qo\'shing.\n':''}${nb?'• Yuqoridagi "Xato" belgili yozuvlarni tuzating.':''}`}
+
+/* ---------- routing ---------- */
+const VIEWS=['yozuvlar','yangi','tahlil'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'yozuvlar';
+  VIEWS.forEach(x=>{$('#v-'+x).classList.toggle('on',x===v)});document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+  if(v==='tahlil')renderStats();if(v==='yozuvlar')renderList();window.scrollTo(0,0)}
+window.addEventListener('hashchange',route);
+window.dalaBack=()=>{if(sheet.classList.contains('on')){sheet.classList.remove('on');return true}if((location.hash||'#yozuvlar')!=='#yozuvlar'){location.hash='yozuvlar';return true}return false};
+const renderAll=()=>{renderList();if($('#v-tahlil').classList.contains('on'))renderStats()};
+const net=()=>{$('#netDot').classList.toggle('off',!navigator.onLine);$('#netTxt').textContent=navigator.onLine?'Onlayn':'Oflayn'};
+addEventListener('online',net);addEventListener('offline',net);
+
+/* ---------- start ---------- */
+(async()=>{net();await store.open();await load();
+  let seeded=false;try{seeded=localStorage.getItem('dd-seeded')}catch(e){}
+  if(!recs.length&&!seeded){const now=Date.now();
+    const S=[{id:'namuna1',sample:true,title:'12-maktab sport zali',type:'Bino',state:'Ta\'mirlash kerak',person:'Karimov A.',phone:'+998901234567',address:'Toshkent sh., Chilonzor t., 9-kvartal',gps:{lat:41.2856,lng:69.2034,acc:8,t:now},measures:[{n:'Tom yopmasi',l:'36',w:'18',h:'',q:'1'},{n:'Devor (g\'isht)',l:'36',w:'0.51',h:'7.2',q:'2'},{n:'Deraza',l:'',w:'',h:'',q:'14'}],photos:[],notes:'Tomning shimoliy qismidan suv oqadi, shift suvoqlari ko\'chgan. Derazalarning 4 tasi singan.',createdAt:now-86400000*2},
+      {id:'namuna2',sample:true,title:'Navoiy ko\'chasi piyodalar ko\'prigi',type:'Ko\'prik',state:'Avariya holati',person:'',phone:'99890',address:'',gps:{lat:69.2401,lng:41.3259,acc:120,t:now},measures:[{n:'Oraliq',l:'24',w:'3.5',h:'',q:''},{n:'Tayanch ustun',l:'0.6',w:'0.6',h:'550',q:'4'}],photos:[],notes:'Ustunlardan birida diagonal yoriq, armatura ko\'rinib qolgan.',createdAt:now-86400000}];
+    for(const r of S)await store.put(r);try{localStorage.setItem('dd-seeded','1')}catch(e){}await load()}
+  draft=blank();fillForm();route();
+  if(NATIVE){micSetup();nanoInit()}
+  else if(window.claude&&claude.use){
+    claude.use('dictation').then(d=>{dict=d;micSetup()}).catch(()=>micSetup());
+    claude.use('downloads').then(d=>{downloads=d}).catch(()=>{});
+    claude.use('sample').then(async s=>{sample=s;if(s){try{imgOk=!!(await s.limits()).images}catch(e){}}else $('#aiNote').textContent='AI hozir mavjud emas — tugma mahalliy xulosa beradi. APK versiyada AI internet orqali ulanadi.'}).catch(()=>{});
+  }else{micSetup();$('#aiNote').textContent='AI ulanmagan — tugma mahalliy xulosa beradi.'}
+})();
+}
+</script>
+</body>
+</html>

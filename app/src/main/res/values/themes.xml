@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#0F6E8C</color>
+    <color name="navbg">#FFFFFF</color>
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/navbg</item>
+        <item name="android:colorAccent">#E8501A</item>
+    </style>
+</resources>

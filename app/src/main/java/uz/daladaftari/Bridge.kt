@@ -1,0 +1,232 @@
+package uz.daladaftari
+
+import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.ContentValues
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.util.Base64
+import android.webkit.JavascriptInterface
+import androidx.lifecycle.lifecycleScope
+import com.google.mlkit.genai.common.DownloadStatus
+import com.google.mlkit.genai.common.FeatureStatus
+import com.google.mlkit.genai.prompt.Generation
+import com.google.mlkit.genai.prompt.ImagePart
+import com.google.mlkit.genai.prompt.TextPart
+import com.google.mlkit.genai.prompt.generateContentRequest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.json.JSONArray
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Sahifadagi JavaScript bilan telefon imkoniyatlari o'rtasidagi ko'prik (window.Android).
+ * Javoblar window.__nb(id, hodisa, ma'lumot) va window.__sp(hodisa, matn) orqali qaytadi.
+ */
+class Bridge(private val act: MainActivity) {
+
+    private val model by lazy { Generation.getClient() }
+    private val jobs = ConcurrentHashMap<String, Job>()
+    private val aiLock = Mutex()
+    private var speech: SpeechRecognizer? = null
+    private var speechLang = "uz-UZ"
+
+    private fun emit(fn: String, vararg args: Any?) {
+        val a = JSONArray()
+        args.forEach { a.put(it?.toString() ?: "") }
+        act.web.post {
+            act.web.evaluateJavascript("window.$fn&&window.$fn.apply(null,$a)", null)
+        }
+    }
+
+    // ---------------- Gemini Nano ----------------
+
+    @JavascriptInterface
+    fun aiStatus(id: String) {
+        act.lifecycleScope.launch {
+            try {
+                val s = when (model.checkStatus()) {
+                    FeatureStatus.AVAILABLE -> "available"
+                    FeatureStatus.DOWNLOADABLE -> "downloadable"
+                    FeatureStatus.DOWNLOADING -> "downloading"
+                    else -> "unavailable"
+                }
+                emit("__nb", id, "done", s)
+            } catch (e: Exception) {
+                emit("__nb", id, "done", "error: ${e.message}")
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun aiDownload(id: String) {
+        jobs[id] = act.lifecycleScope.launch {
+            try {
+                model.download().collect { st ->
+                    when (st) {
+                        is DownloadStatus.DownloadStarted -> emit("__nb", id, "progress", 0)
+                        is DownloadStatus.DownloadProgress -> emit("__nb", id, "progress", st.totalBytesDownloaded)
+                        DownloadStatus.DownloadCompleted -> emit("__nb", id, "done", "ok")
+                        is DownloadStatus.DownloadFailed -> emit("__nb", id, "error", st.e.message ?: "download")
+                    }
+                }
+            } catch (e: Exception) {
+                emit("__nb", id, "error", e.message ?: "download")
+            } finally {
+                jobs.remove(id)
+            }
+        }
+    }
+
+    /** prompt — matn, imagesJson — data:URL rasmlar massivi (3 tagacha). */
+    @JavascriptInterface
+    fun aiGenerate(id: String, prompt: String, imagesJson: String) {
+        jobs[id] = act.lifecycleScope.launch(Dispatchers.Default) {
+            try {
+                val text = aiLock.withLock {
+                    val imgs = decodeImages(imagesJson)
+                    // Helper bitta rasm qabul qiladi — bir nechta rasm bitta kollajga birlashtiriladi
+                    val img = collage(imgs)
+                    val req = if (img == null) generateContentRequest(TextPart(prompt)) { temperature = 0.2f; topK = 10 }
+                    else generateContentRequest(ImagePart(img), TextPart(prompt)) { temperature = 0.2f; topK = 10 }
+                    val res = model.generateContent(req)
+                    res.candidates.firstOrNull()?.text ?: ""
+                }
+                emit("__nb", id, "done", text)
+            } catch (e: Exception) {
+                emit("__nb", id, "error", e.message ?: e.javaClass.simpleName)
+            } finally {
+                jobs.remove(id)
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun aiCancel(id: String) {
+        jobs.remove(id)?.cancel()
+    }
+
+    private fun collage(list: List<Bitmap>): Bitmap? {
+        if (list.isEmpty()) return null
+        if (list.size == 1) return list[0]
+        val h = 512
+        val scaled = list.map { b -> Bitmap.createScaledBitmap(b, maxOf(1, b.width * h / b.height), h, true) }
+        val out = Bitmap.createBitmap(scaled.sumOf { it.width } + 8 * (scaled.size - 1), h, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(out)
+        c.drawColor(android.graphics.Color.WHITE)
+        var x = 0f
+        scaled.forEach { c.drawBitmap(it, x, 0f, null); x += it.width + 8 }
+        return out
+    }
+
+    private fun decodeImages(json: String): List<Bitmap> {
+        val arr = try { JSONArray(json) } catch (_: Exception) { JSONArray() }
+        val out = ArrayList<Bitmap>()
+        for (i in 0 until minOf(arr.length(), 3)) {
+            try {
+                val s = arr.getString(i)
+                val bytes = Base64.decode(s.substringAfter(","), Base64.DEFAULT)
+                val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: continue
+                val k = 768f / maxOf(bmp.width, bmp.height)
+                out += if (k < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * k).toInt(), (bmp.height * k).toInt(), true) else bmp
+            } catch (_: Exception) {}
+        }
+        return out
+    }
+
+    // ---------------- Ovozni matnga aylantirish ----------------
+
+    @JavascriptInterface
+    fun speechStart(lang: String) {
+        speechLang = lang.ifBlank { "uz-UZ" }
+        act.runOnUiThread {
+            if (act.hasPerm(Manifest.permission.RECORD_AUDIO)) startSpeech()
+            else act.micPerm.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    fun onMicPermission(granted: Boolean) {
+        if (granted) startSpeech()
+        else { emit("__sp", "error", "not_granted"); emit("__sp", "state", "idle") }
+    }
+
+    private fun startSpeech() {
+        if (!SpeechRecognizer.isRecognitionAvailable(act)) {
+            emit("__sp", "error", "unavailable"); emit("__sp", "state", "idle"); return
+        }
+        val sr = speech ?: SpeechRecognizer.createSpeechRecognizer(act).also { speech = it }
+        sr.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) = emit("__sp", "state", "listening")
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onError(error: Int) { emit("__sp", "error", error); emit("__sp", "state", "idle") }
+            override fun onResults(results: Bundle?) {
+                results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                    ?.let { emit("__sp", "final", it) }
+                emit("__sp", "state", "idle")
+            }
+            override fun onPartialResults(partialResults: Bundle?) {
+                partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                    ?.let { emit("__sp", "partial", it) }
+            }
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+        })
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLang)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L)
+        }
+        sr.startListening(intent)
+    }
+
+    @JavascriptInterface
+    fun speechStop() {
+        act.runOnUiThread { speech?.stopListening() }
+    }
+
+    // ---------------- Fayllar ----------------
+
+    /** Download/DalaDaftari papkasiga saqlaydi. Natija: yo'l yoki "ERR:..." */
+    @JavascriptInterface
+    fun saveFile(name: String, mime: String, content: String): String = try {
+        val v = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, name)
+            put(MediaStore.Downloads.MIME_TYPE, mime)
+            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/DalaDaftari")
+        }
+        val uri = act.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)
+            ?: throw IllegalStateException("insert")
+        act.contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray(Charsets.UTF_8)) }
+        "Download/DalaDaftari/$name"
+    } catch (e: Exception) {
+        "ERR:" + (e.message ?: "")
+    }
+
+    @JavascriptInterface
+    fun copyText(text: String) {
+        act.runOnUiThread {
+            val cm = act.getSystemService(ClipboardManager::class.java)
+            cm.setPrimaryClip(ClipData.newPlainText("Dala daftari", text))
+        }
+    }
+
+    fun release() {
+        jobs.values.forEach { it.cancel() }
+        speech?.destroy()
+        speech = null
+    }
+}

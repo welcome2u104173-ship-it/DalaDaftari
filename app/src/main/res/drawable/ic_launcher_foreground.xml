@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- daftar -->
+    <path android:fillColor="#FFFFFF" android:pathData="M36,32h30a4,4 0,0 1,4 4v38a4,4 0,0 1,-4 4h-30a4,4 0,0 1,-4 -4v-38a4,4 0,0 1,4 -4z" />
+    <path android:strokeColor="#C9DDE4" android:strokeWidth="2" android:strokeLineCap="round"
+        android:pathData="M40,45h20M40,53h16M40,61h12" />
+    <!-- GPS belgisi -->
+    <path android:fillColor="#E8501A"
+        android:pathData="M66,50c-6.6,0 -12,5.2 -12,11.6c0,8.6 12,19.4 12,19.4s12,-10.8 12,-19.4c0,-6.4 -5.4,-11.6 -12,-11.6z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M66,61.5m-4.2,0a4.2,4.2 0,1 1,8.4 0a4.2,4.2 0,1 1,-8.4 0" />
+</vector>
