@@ -617,6 +617,12 @@ class Bridge(private val act: MainActivity) {
     @JavascriptInterface
     fun takeOpen(): String { val s = pendingOpen ?: return ""; pendingOpen = null; return s }
 
+    /** Kontaktlardan raqam tanlash → {"name","num"} */
+    @JavascriptInterface
+    fun pickContact(id: String) {
+        act.runOnUiThread { act.pickPhone { name, num -> emit("__nb", id, "done", JSONObject().put("name", name).put("num", num).toString()) } }
+    }
+
     @JavascriptInterface
     fun geoStatus(): String = JSONObject()
         .put("fine", act.hasPerm(Manifest.permission.ACCESS_FINE_LOCATION))
