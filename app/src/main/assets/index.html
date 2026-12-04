@@ -111,6 +111,10 @@ div.f{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-bott
 .pts{display:grid;gap:6px;margin-top:4px}
 .pt{display:flex;align-items:center;gap:8px;font-size:14.5px}.pt .n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font-weight:700;font-size:12px;flex:none}
 .pt .lnk{margin-left:auto;font-size:13.5px}
+.fl{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.fl:first-of-type{border-top:0}
+.fl b{display:block;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fl small{color:var(--mute);font-size:12.5px}
+.fic{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--sup) 14%,transparent);color:var(--sup);font-weight:800;font-size:11px;flex:none}
+.fl .x{border:0;background:none;color:var(--mute);font-size:20px;width:32px;height:36px}
 .chk{display:flex;align-items:center;gap:10px;font-size:15px;margin-top:10px}.chk input{width:22px;height:22px;accent-color:var(--sup)}
 .geoc{background:var(--card);border-radius:18px;padding:14px;box-shadow:var(--shadow);margin:14px 0 4px}
 .geoc .row{display:flex;align-items:center;gap:10px}
@@ -477,7 +481,7 @@ function renderList(){
   $('#list').innerHTML=L.length?L.map(r=>{const iss=check(r,recs),nb=iss.filter(i=>i.sev==='b').length,nw=iss.filter(i=>i.sev==='w').length,t=totStr(totals(r.measures||[]));
     return `<button class="card${isArch(r)?' arch':''}" data-id="${esc(r.id)}">${(r.photos?.[0]||r.sketches?.[0]?.img)?`<img class="thumb" src="${esc(r.photos?.[0]||r.sketches[0].img)}" alt="">`:`<span class="thumb"><svg><use href="#i-cam"/></svg></span>`}
     <span><h3>${esc(r.title||'Nomsiz')}</h3><span class="meta">${isArch(r)?`${stPill(r.state)} ${esc(r.type)} · ✓ ${esc(fdate(r.doneAt||r.updatedAt||r.createdAt))}`:`${stPill(r.state)} ${esc(r.type)} · ${esc(fdate(r.createdAt))}`}</span>
-    <span class="tags">${r.sample?'<span class="tag s">Namuna</span>':''}${r.gps?'<span class="tag">GPS</span>':''}${r.photos?.length?`<span class="tag">${r.photos.length} rasm</span>`:''}${r.sketches?.length?`<span class="tag">✏ ${r.sketches.length}</span>`:''}${r.voices?.length?`<span class="tag">🎙 ${r.voices.length}</span>`:''}${r.calls?.length?`<span class="tag">📞 ${r.calls.length}</span>`:''}${(r.msgs?.length||r.audios?.length)?`<span class="tag">✈ ${(r.msgs?.length||0)+(r.audios?.length||0)}</span>`:''}${t?`<span class="tag">${esc(t)}</span>`:''}${nb?`<span class="tag b">${nb} xato</span>`:''}${nw?`<span class="tag w">${nw} ogohl.</span>`:''}</span></span></button>`}).join('')
+    <span class="tags">${r.sample?'<span class="tag s">Namuna</span>':''}${r.gps?'<span class="tag">GPS</span>':''}${r.photos?.length?`<span class="tag">${r.photos.length} rasm</span>`:''}${r.sketches?.length?`<span class="tag">✏ ${r.sketches.length}</span>`:''}${r.voices?.length?`<span class="tag">🎙 ${r.voices.length}</span>`:''}${r.files?.length?`<span class="tag">📎 ${r.files.length}</span>`:''}${r.calls?.length?`<span class="tag">📞 ${r.calls.length}</span>`:''}${(r.msgs?.length||r.audios?.length)?`<span class="tag">✈ ${(r.msgs?.length||0)+(r.audios?.length||0)}</span>`:''}${t?`<span class="tag">${esc(t)}</span>`:''}${nb?`<span class="tag b">${nb} xato</span>`:''}${nw?`<span class="tag w">${nw} ogohl.</span>`:''}</span></span></button>`}).join('')
     :`<div class="empty">${showArch&&!q?'Arxiv bo\'sh. Tugallangan ishlar shu yerga o\'tadi.':!showArch&&recs.length&&!q&&filt==='Hammasi'&&recs.every(isArch)?'Barcha ishlar tugallangan 🎉 Ular «Arxiv» bo\'limida.':recs.length?'Hech narsa topilmadi.':'<svg style="width:56px;height:56px;color:var(--sup);opacity:.6"><use href="#i-list"/></svg><p>Hali yozuv yo\'q.</p><a class="btn pri" href="#yangi">Birinchi obyektni qo\'shish</a>'}</div>`;
 }
 $('#q').addEventListener('input',renderList);
@@ -512,6 +516,7 @@ function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=chec
   ${r.photos?.length>1?`<div class="blk"><h3 class="h3s">Rasmlar</h3><div class="ph">${r.photos.map((p,i)=>`<div><img src="${esc(p)}" alt="Obyekt rasmi" data-a="skphoto" data-i="${i}"></div>`).join('')}</div></div>`:''}
   ${(r.sketches||[]).length?`<div class="blk"><h3 class="h3s">Eskizlar</h3><div class="ph">${r.sketches.map((k,i)=>`<div><img src="${esc(k.img)}" alt="Eskiz ${i+1}" data-a="skedit" data-i="${i}"></div>`).join('')}</div></div>`:''}
   ${(r.voices||[]).length?`<div class="blk"><h3 class="h3s">Ovozli yozuvlar</h3>${voiceHtml(r.voices,'rec')}<div class="bar" style="margin:8px 0 0"><button class="btn sup" data-a="vrec"><svg><use href="#i-mic"/></svg>Yana yozish</button></div></div>`:''}
+  ${(r.files||[]).length?`<div class="blk"><h3 class="h3s">Fayllar</h3>${r.files.map((f,i)=>`<div class="fl"><span class="fic">${esc(fExt(f))}</span><div style="flex:1;min-width:0"><b>${esc(f.name||'fayl')}</b><small>${esc(fSize(f.size))} · ${esc(fdate(f.date))}</small></div>${NATIVE?`<button class="btn" data-a="fopen" data-i="${i}">Ochish</button>`:`<a class="btn" href="${esc(auSrc(f.data))}" download="${esc(f.name||'fayl')}">Yuklab olish</a>`}<button class="x" data-a="fdel" data-i="${i}" aria-label="Faylni o'chirish">×</button></div>`).join('')}</div>`:''}
   ${(h=>h.trim()?`<div class="blk">${h}</div>`:'')(callsHtml(r))}
   ${(h=>h.trim()?`<div class="blk">${h}</div>`:'')(tgHtml(r))}
   ${r.notes?`<div class="blk"><h3 class="h3s">Izoh</h3><p style="white-space:pre-wrap;margin-bottom:0">${esc(r.notes)}</p></div>`:''}
@@ -544,7 +549,9 @@ function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=chec
     if(a==='msgdel'){r.msgs.splice(ci,1);await store.put(r);openRec(r.id)}
     if(a==='autr'&&au){if(NATIVE)Android.shareDataToAi(au.data,au.name||'ovozli_xabar.ogg',trPrompt(r,{date:au.date||Date.now()}));toast('Gemini\'ni tanlang. Javobni nusxalab «Matnni qo\'yish»ni bosing')}
     if(a==='aupaste'&&au){const t=(NATIVE?Android.readClipboard():await navigator.clipboard.readText().catch(()=>'')).trim();if(!t){toast('Xotira bo\'sh');return}au.text=t;await store.put(r);openRec(r.id)}
-    const vv=(r.voices||[])[ci];
+    const vv=(r.voices||[])[ci],ff=(r.files||[])[ci];
+    if(a==='fopen'&&ff){try{Android.playData(ff.data,ff.name||'fayl')}catch(x){}}
+    if(a==='fdel'&&ff){const b=e.target.closest('[data-a]');if(b.dataset.sure){r.files.splice(ci,1);await store.put(r);openRec(r.id)}else{b.dataset.sure=1;b.textContent='?';toast('O\'chirish uchun yana bosing')}}
     if(a==='vrec')openRecorder(async v=>{(r.voices=r.voices||[]).push(v);r.updatedAt=Date.now();await store.put(r);renderList();openRec(r.id);toast('Ovozli yozuv saqlandi')});
     if(a==='vplay'&&vv){try{Android.playData(vv.data,'ovoz.'+vExt(vv.mime))}catch(x){}}
     if(a==='vtr'&&vv){if(NATIVE)Android.shareDataToAi(vv.data,'ovozli_yozuv.'+vExt(vv.mime||vv.data.slice(5,40)),vPrompt(r,vv));toast('Gemini\'ni tanlang. Javobni nusxalab «Matnni qo\'yish»ni bosing')}
@@ -698,6 +705,8 @@ $('#vrP').addEventListener('click',()=>{if(!vr)return;const w=$('#vrw');
   if(vr.state==='recording'){vr.pause();w.classList.add('paused');$('#vrState').textContent='Pauza';$('#vrP').textContent='Davom etish'}
   else if(vr.state==='paused'){vr.resume();w.classList.remove('paused');$('#vrState').textContent='Yozilmoqda';$('#vrP').textContent='Pauza'}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(vr)vr.stop();else if(dk){try{Android.dictStop(false)}catch(e){}}});
+const fExt=f=>((f.name||'').split('.').pop()||'').slice(0,4).toUpperCase()||'FAYL';
+const fSize=b=>!b?'':b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const _au=new Map();
 const auSrc=d=>{if(!d||!d.startsWith('data:'))return d||'';let u=_au.get(d);if(!u){try{u=URL.createObjectURL(toBlob(d))}catch(e){u=d}_au.set(d,u)}return u};
 const voiceHtml=(V,ctx)=>V.map((v,i)=>`<div class="call"><div class="callh"><b>🎙 Ovozli yozuv ${i+1}</b><span class="meta">${esc(fdate(v.date))} · ${fdur(v.dur)}</span></div>
@@ -940,10 +949,10 @@ function tgHtml(r){const M=r.msgs||[],A=r.audios||[],l=tgLink(r.tg);
     <div class="bar">${NATIVE?`<button class="btn" data-a="autr" data-i="${i}">Matnga aylantirish (AI)</button>`:''}<button class="btn" data-a="aupaste" data-i="${i}">Matnni qo'yish</button><button class="btn ghost" data-a="audel" data-i="${i}">O'chirish</button></div>
     ${au.text?`<div class="tr">${esc(au.text)}</div>`:''}</div>`).join('')}
   ${M.map((m,i)=>`<div class="msg"><small>${esc(m.src||'')} · ${esc(fdate(m.date))} <button class="lnk" data-a="msgdel" data-i="${i}" style="font-size:12px">o'chirish</button></small>${esc(m.text)}</div>`).join('')}`}
-function showShared(p){const n=(p.images||[]).length,au=(p.audios||[]).length,t=(p.text||'').trim();
-  const parts=[t?'matn':'',n?n+' ta rasm':'',au?au+' ta audio':''].filter(Boolean).join(', ')||'ma\'lumot';
+function showShared(p){const n=(p.images||[]).length,au=(p.audios||[]).length,nf=(p.files||[]).length,t=(p.text||'').trim();
+  const parts=[t?'matn':'',n?n+' ta rasm':'',au?au+' ta audio':'',nf?nf+' ta fayl':''].filter(Boolean).join(', ')||'ma\'lumot';
   $('#sheetBody').innerHTML=`<div class="bar" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><h2 style="flex:1">Qaysi obyektga qo'shay?</h2><button class="btn ghost" data-x="close" aria-label="Yopish">✕</button></div>
-  <p class="meta">Kelgan: ${esc(parts)}${p.skipped?` (${p.skipped} ta fayl turi qo'llab-quvvatlanmaydi)`:''}</p>
+  <p class="meta">Kelgan: ${esc(parts)}${p.skipped?` (${p.skipped} ta fayl juda katta yoki o'qib bo'lmadi — 25 MB gacha)`:''}</p>
   ${t?`<div class="msg">${esc(t.slice(0,400))}${t.length>400?'…':''}</div>`:''}
   <div class="picklist">${recs.map(r=>`<button class="btn" data-pick="${esc(r.id)}">${esc(r.title||'Nomsiz')} <span class="meta">· ${esc(r.type)}</span></button>`).join('')}
   <button class="btn pri" data-pick="__new">+ Yangi obyekt yaratish</button></div>`;
@@ -955,6 +964,7 @@ function showShared(p){const n=(p.images||[]).length,au=(p.audios||[]).length,t=
     if(t)(r.msgs=r.msgs||[]).push({date:now,src:'Ulashilgan',text:t});
     (r.photos=r.photos||[]).push(...(p.images||[]));
     (r.audios=r.audios||[]).push(...(p.audios||[]).map(a=>({...a,date:now,text:''})));
+    (r.files=r.files||[]).push(...(p.files||[]).map(f=>({...f,date:now})));
     r.updatedAt=now;await store.put(r);await load();renderAll();toast('Qo\'shildi: '+(r.title||''));openRec(r.id)}}
 window.__share=()=>{try{const s=Android.takeShared();if(s)showShared(JSON.parse(s))}catch(e){}};
 
