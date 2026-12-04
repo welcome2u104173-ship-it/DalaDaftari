@@ -8,6 +8,8 @@ import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.location.Address
+import android.location.Geocoder
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -37,6 +39,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.Locale
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
@@ -464,6 +467,24 @@ class Bridge(private val act: MainActivity) {
     fun appVersion(): Int = try {
         act.packageManager.getPackageInfo(act.packageName, 0).longVersionCode.toInt()
     } catch (_: Exception) { 0 }
+
+    /** GPS → taxminiy manzil (telefonning Google geokoderi, internet kerak). */
+    @JavascriptInterface
+    fun geocode(id: String, lat: String, lng: String) {
+        val la = lat.toDoubleOrNull(); val lo = lng.toDoubleOrNull()
+        if (la == null || lo == null || !Geocoder.isPresent()) { emit("__nb", id, "error", "geocoder"); return }
+        try {
+            Geocoder(act, Locale.forLanguageTag("uz-UZ")).getFromLocation(la, lo, 1, object : Geocoder.GeocodeListener {
+                override fun onGeocode(list: MutableList<Address>) {
+                    val a = list.firstOrNull()
+                    val line = a?.getAddressLine(0)
+                        ?: listOfNotNull(a?.adminArea, a?.subAdminArea, a?.locality, a?.thoroughfare, a?.featureName).distinct().joinToString(", ")
+                    emit("__nb", id, "done", line.replace(Regex(",?\\s*\\d{6}"), "").trim().trimEnd(','))
+                }
+                override fun onError(errorMessage: String?) { emit("__nb", id, "error", errorMessage ?: "geocode") }
+            })
+        } catch (e: Exception) { emit("__nb", id, "error", e.message ?: "geocode") }
+    }
 
     /** GitHub'dagi oxirgi versiyani tekshiradi. Natija: {latest, current, url, tag}. */
     @JavascriptInterface
