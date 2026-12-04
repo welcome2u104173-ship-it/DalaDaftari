@@ -3,6 +3,7 @@ package uz.daladaftari
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Bitmap
@@ -10,7 +11,10 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.provider.CallLog
+import android.provider.OpenableColumns
 import android.provider.MediaStore
+import android.provider.Settings
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -30,6 +34,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
@@ -236,6 +242,216 @@ class Bridge(private val act: MainActivity) {
                 act.startActivity(Intent.createChooser(send, "AI ilovasini tanlang").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
             } catch (_: Exception) {}
         }
+    }
+
+    // ---------------- Buyurtmachi bilan qo'ng'iroqlar ----------------
+    // Suhbatni Samsung Phone ilovasi yozadi (Avto yozish → Muayyan raqamlar).
+    // Bu yerda qo'ng'iroqlar jurnalidan buyurtmachi raqami bo'yicha qo'ng'iroqlar topiladi
+    // va vaqti mos kelgan Samsung yozuvi (Recordings/Call) biriktiriladi.
+
+    private val callPerms = arrayOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_MEDIA_AUDIO)
+
+    @JavascriptInterface
+    fun hasCallPerms(): Boolean = callPerms.all { act.hasPerm(it) }
+
+    @JavascriptInterface
+    fun askCallPerms(id: String) {
+        act.runOnUiThread { act.askPerms(callPerms) { ok -> emit("__nb", id, "done", if (ok) "1" else "0") } }
+    }
+
+    @JavascriptInterface
+    fun openAppSettings() {
+        act.runOnUiThread {
+            try {
+                act.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + act.packageName)))
+            } catch (_: Exception) {}
+        }
+    }
+
+    private fun tail(s: String) = s.filter { it.isDigit() }.takeLast(9)
+    private fun recUri(id: Long) = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+
+    /** numbersJson — buyurtmachi raqamlari, sinceMs — shu vaqtdan keyingi qo'ng'iroqlar. Natija: JSON massiv. */
+    @JavascriptInterface
+    fun callsFor(numbersJson: String, sinceMs: String): String {
+        if (!hasCallPerms()) return "[]"
+        val arr = try { JSONArray(numbersJson) } catch (_: Exception) { JSONArray() }
+        val nums = (0 until arr.length()).map { tail(arr.getString(it)) }.filter { it.length >= 7 }.toSet()
+        if (nums.isEmpty()) return "[]"
+        val since = sinceMs.toLongOrNull() ?: 0L
+
+        class Rec(val id: Long, val name: String, val time: Long)
+        val recs = ArrayList<Rec>()
+        try {
+            act.contentResolver.query(
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.DISPLAY_NAME, MediaStore.Audio.Media.DATE_MODIFIED),
+                MediaStore.Audio.Media.RELATIVE_PATH + " LIKE ?", arrayOf("%Call%"), null
+            )?.use { c -> while (c.moveToNext()) recs += Rec(c.getLong(0), c.getString(1) ?: "", c.getLong(2) * 1000) }
+        } catch (_: Exception) {}
+
+        val out = JSONArray()
+        try {
+            act.contentResolver.query(
+                CallLog.Calls.CONTENT_URI,
+                arrayOf(CallLog.Calls.NUMBER, CallLog.Calls.DATE, CallLog.Calls.DURATION, CallLog.Calls.TYPE),
+                CallLog.Calls.DATE + " > ?", arrayOf(since.toString()), CallLog.Calls.DATE + " DESC"
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    val num = c.getString(0) ?: continue
+                    val t = tail(num)
+                    if (t !in nums) continue
+                    val date = c.getLong(1)
+                    val dur = c.getLong(2)
+                    val end = date + dur * 1000
+                    val rec = if (dur > 0) recs.filter { it.time in (date - 5000)..(end + 180000) }
+                        .minByOrNull { kotlin.math.abs(it.time - end) } else null
+                    out.put(JSONObject().apply {
+                        put("number", num); put("tail", t); put("date", date); put("dur", dur)
+                        put("type", when (c.getInt(3)) {
+                            CallLog.Calls.INCOMING_TYPE -> "in"
+                            CallLog.Calls.OUTGOING_TYPE -> "out"
+                            CallLog.Calls.MISSED_TYPE, CallLog.Calls.REJECTED_TYPE -> "missed"
+                            else -> "other"
+                        })
+                        if (rec != null) { put("recId", rec.id); put("recName", rec.name) }
+                    })
+                }
+            }
+        } catch (_: Exception) {}
+        return out.toString()
+    }
+
+    @JavascriptInterface
+    fun playRec(recId: String) {
+        val u = recUri(recId.toLongOrNull() ?: return)
+        act.runOnUiThread {
+            try {
+                act.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(u, "audio/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            } catch (_: Exception) {}
+        }
+    }
+
+    /** Suhbat audiosini matnga aylantirish uchun AI ilovasiga (Gemini, ChatGPT…) yuboradi. */
+    @JavascriptInterface
+    fun shareRecToAi(recId: String, name: String, text: String) {
+        val id = recId.toLongOrNull() ?: return
+        try {
+            val dir = File(act.cacheDir, "share").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+            val safe = name.replace(Regex("[^\\p{L}\\p{N}._ -]"), "_").ifBlank { "suhbat.m4a" }
+            val f = File(dir, safe)
+            act.contentResolver.openInputStream(recUri(id))?.use { inp -> f.outputStream().use { inp.copyTo(it) } }
+            val u = FileProvider.getUriForFile(act, act.packageName + ".files", f)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "audio/*"
+                putExtra(Intent.EXTRA_STREAM, u)
+                putExtra(Intent.EXTRA_TEXT, text)
+                clipData = ClipData.newUri(act.contentResolver, "suhbat", u)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            act.runOnUiThread {
+                act.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("AI savol", text))
+                try {
+                    act.startActivity(Intent.createChooser(send, "AI ilovasini tanlang (Gemini tavsiya etiladi)").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                } catch (_: Exception) {}
+            }
+        } catch (_: Exception) {}
+    }
+
+    @JavascriptInterface
+    fun readClipboard(): String = try {
+        act.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(act)?.toString() ?: ""
+    } catch (_: Exception) { "" }
+
+    /** Raqamni telefon ilovasida ochadi (qo'ng'iroqni foydalanuvchi o'zi bosadi). */
+    @JavascriptInterface
+    fun dial(number: String) {
+        act.runOnUiThread {
+            try { act.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)))) } catch (_: Exception) {}
+        }
+    }
+
+    // ---------------- Telegram va boshqa ilovalardan ulashilgan ma'lumot ----------------
+
+    @Volatile private var pendingShare: String? = null
+
+    fun receiveShare(text: String, uris: List<Uri>) {
+        act.lifecycleScope.launch(Dispatchers.IO) {
+            val images = JSONArray()
+            val audios = JSONArray()
+            var skipped = 0
+            for (u in uris.take(20)) {
+                try {
+                    val cr = act.contentResolver
+                    var name = "fayl"
+                    cr.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) name = c.getString(0) ?: name }
+                    val mime = cr.getType(u) ?: ""
+                    val low = name.lowercase()
+                    val isAudio = mime.startsWith("audio/") || mime == "application/ogg" ||
+                        listOf(".ogg", ".oga", ".opus", ".m4a", ".mp3", ".wav", ".aac", ".amr").any { low.endsWith(it) }
+                    when {
+                        mime.startsWith("image/") -> {
+                            val bytes = cr.openInputStream(u)?.use { it.readBytes() } ?: continue
+                            val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: run { skipped++; null } ?: continue
+                            val k = 1280f / maxOf(bmp.width, bmp.height)
+                            val sc = if (k < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * k).toInt(), (bmp.height * k).toInt(), true) else bmp
+                            val out = ByteArrayOutputStream()
+                            sc.compress(Bitmap.CompressFormat.JPEG, 80, out)
+                            images.put("data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP))
+                        }
+                        isAudio -> {
+                            val bytes = cr.openInputStream(u)?.use { it.readBytes() } ?: continue
+                            if (bytes.size > 20 * 1024 * 1024) { skipped++; continue }
+                            val m = if (mime.startsWith("audio/")) mime else if (low.endsWith(".mp3")) "audio/mpeg" else if (low.endsWith(".m4a")) "audio/mp4" else "audio/ogg"
+                            audios.put(JSONObject().apply {
+                                put("name", name); put("mime", m)
+                                put("data", "data:$m;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP))
+                            })
+                        }
+                        else -> skipped++
+                    }
+                } catch (_: Exception) { skipped++ }
+            }
+            if (text.isBlank() && images.length() == 0 && audios.length() == 0 && skipped == 0) return@launch
+            pendingShare = JSONObject().apply {
+                put("text", text); put("images", images); put("audios", audios); put("skipped", skipped)
+            }.toString()
+            emit("__share")
+        }
+    }
+
+    /** Sahifa kutilayotgan ulashilgan ma'lumotni oladi (bir marta). */
+    @JavascriptInterface
+    fun takeShared(): String {
+        val s = pendingShare ?: return ""
+        pendingShare = null
+        return s
+    }
+
+    /** data:URL ko'rinishidagi audio (masalan, Telegram ovozli xabari)ni AI ilovasiga yuboradi. */
+    @JavascriptInterface
+    fun shareDataToAi(dataUrl: String, name: String, text: String) {
+        try {
+            val mime = dataUrl.substringAfter("data:").substringBefore(";").ifBlank { "audio/*" }
+            val dir = File(act.cacheDir, "share").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+            val safe = name.replace(Regex("[^\\p{L}\\p{N}._ -]"), "_").ifBlank { "ovozli_xabar.ogg" }
+            val f = File(dir, safe)
+            f.writeBytes(Base64.decode(dataUrl.substringAfter(","), Base64.DEFAULT))
+            val u = FileProvider.getUriForFile(act, act.packageName + ".files", f)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = mime
+                putExtra(Intent.EXTRA_STREAM, u)
+                putExtra(Intent.EXTRA_TEXT, text)
+                clipData = ClipData.newUri(act.contentResolver, "audio", u)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            act.runOnUiThread {
+                act.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("AI savol", text))
+                try {
+                    act.startActivity(Intent.createChooser(send, "AI ilovasini tanlang (Gemini tavsiya etiladi)").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                } catch (_: Exception) {}
+            }
+        } catch (_: Exception) {}
     }
 
     // ---------------- Navigatsiya ----------------
