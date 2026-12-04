@@ -7,6 +7,7 @@ import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
@@ -196,6 +197,21 @@ class Bridge(private val act: MainActivity) {
     @JavascriptInterface
     fun speechStop() {
         act.runOnUiThread { speech?.stopListening() }
+    }
+
+    // ---------------- Navigatsiya ----------------
+
+    /** Telefondagi navigator ilovalaridan birini tanlab, obyektga yo'l ochadi. */
+    @JavascriptInterface
+    fun navigate(lat: String, lng: String, address: String, label: String) {
+        val uri = if (lat.isNotBlank() && lng.isNotBlank())
+            Uri.parse("geo:$lat,$lng?q=$lat,$lng(" + Uri.encode(label) + ")")
+        else
+            Uri.parse("geo:0,0?q=" + Uri.encode(address))
+        val chooser = Intent.createChooser(Intent(Intent.ACTION_VIEW, uri), "Navigatorni tanlang")
+        act.runOnUiThread {
+            try { act.startActivity(chooser) } catch (_: Exception) {}
+        }
     }
 
     // ---------------- Fayllar ----------------
