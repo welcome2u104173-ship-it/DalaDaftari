@@ -88,6 +88,7 @@ textarea.in{min-height:110px;resize:vertical}
 </style>
 <main class="wrap">
 <section class="view" id="v-yozuvlar">
+  <div class="upd" id="updBar" hidden><span id="updTxt">Yangi versiya tayyor</span><button class="btn pri" id="updBtn">Yangilash</button></div>
   <div class="bar"><input class="in" id="q" type="search" placeholder="Qidirish: nom, manzil, izoh…" style="flex:1"></div>
   <div class="chips" id="fchips"></div>
   <div id="list"></div>
@@ -98,6 +99,7 @@ textarea.in{min-height:110px;resize:vertical}
     <label class="btn">Import<input type="file" id="impFile" accept=".json,application/json" hidden></label>
   </div>
   <p class="note" id="storeNote">Ma'lumot telefonda saqlanadi. Zaxira uchun JSON eksport qiling.</p>
+  <p class="note"><span id="verTxt"></span> <button class="lnk" id="verChk" style="font-size:13px">Yangilanishni tekshirish</button></p>
 </section>
 
 <style>
@@ -206,7 +208,7 @@ label.f .in{margin-top:4px}
 .issue:last-child{border-bottom:0}
 .sev{font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;height:fit-content;white-space:nowrap}
 .sev.b{background:var(--bad);color:#fff}.sev.w{background:var(--warn);color:#fff}.sev.i{background:var(--sup);color:#fff}
-.lnk{display:inline;text-align:left;font-size:15px;cursor:pointer}
+.lnk{display:inline;text-align:left;font-size:15px;cursor:pointer;background:none;border:0;padding:0;color:var(--sup);font-weight:600;text-decoration:underline}
 .issue a,.issue button.lnk,.grp button.lnk{color:var(--sup);font-weight:600;background:none;border:0;padding:0;text-decoration:underline}
 .h3s{font-size:18px;margin:22px 0 10px}
 .brow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px;margin-bottom:6px}
@@ -261,6 +263,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .msg{border-left:3px solid var(--sup);padding:6px 10px;margin:8px 0;background:var(--paper);border-radius:0 10px 10px 0;font-size:14.5px;white-space:pre-wrap}.msg small{display:block;color:var(--mute);font-size:12px;margin-bottom:2px}
 .call audio{width:100%;margin-top:8px}
 .picklist{display:grid;gap:6px;margin:12px 0}.picklist button{text-align:left;justify-content:flex-start}
+.upd{display:flex;gap:10px;align-items:center;justify-content:space-between;background:color-mix(in srgb,var(--acc) 12%,var(--bg));border:1px solid var(--acc);border-radius:12px;padding:8px 10px 8px 14px;margin-bottom:12px;font-weight:600}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw}
 .toast.on{opacity:1}
 </style>
@@ -626,7 +629,7 @@ async function syncCalls(force){if(!NATIVE||syncing)return 0;try{if(!Android.has
     if(ch){calls.sort((a,b)=>b.date-a.date);r.calls=calls;await store.put(r);n++}}}
   finally{syncing=false}
   if(n){renderList();if($('#v-tahlil').classList.contains('on'))renderStats()}return n}
-window.onAppResume=()=>{syncCalls();if(window.__share)window.__share()};
+window.onAppResume=()=>{syncCalls();if(window.__share)window.__share();checkUpd(false)};
 
 /* ---------- Telegram va ulashilgan ma'lumotlar ---------- */
 function tgLink(v){v=(v||'').trim();if(!v)return'';if(/^https?:\/\//.test(v))return v.startsWith('https://')?v:'';const d=v.replace(/[^\d+]/g,'');
@@ -689,6 +692,22 @@ async function shareAi(list){if(!list.length){toast('Yuborish uchun yozuv yo\'q'
   try{await navigator.clipboard.writeText(text);toast('Savol nusxalandi — AI ilovasiga joylashtiring')}catch(e){toast('Nusxalab bo\'lmadi')}}
 $('#aiShare').addEventListener('click',()=>shareAi(recs));
 
+/* ---------- avtomatik yangilanish ---------- */
+let upd=null;
+async function checkUpd(manual){if(!NATIVE)return;
+  try{let last=0;try{last=+localStorage.getItem('dd-upd')||0}catch(e){}
+    if(!manual&&Date.now()-last<3*3600e3&&!upd)return;
+    const j=JSON.parse(await nCall('checkUpdate',[]));try{localStorage.setItem('dd-upd',String(Date.now()))}catch(e){}
+    $('#verTxt').textContent='Versiya 1.0.'+j.current+'.';
+    if(j.latest>j.current&&j.url){upd=j;$('#updBar').hidden=false;$('#updTxt').textContent='Yangi versiya 1.0.'+j.latest+' tayyor'}
+    else{$('#updBar').hidden=true;if(manual)toast('Sizda eng oxirgi versiya')}}
+  catch(e){if(manual)toast('Tekshirib bo\'lmadi — internetni tekshiring')}}
+$('#updBtn').addEventListener('click',async()=>{if(!upd)return;const b=$('#updBtn');b.disabled=true;
+  try{const r=await nCall('installUpdate',[upd.url],p=>{b.textContent=p>=0?'Yuklanmoqda '+p+'%':'Yuklanmoqda…'});
+    b.textContent=r==='perm'?'Ruxsat bering, so\'ng qayta bosing':'Yangilash';if(r==='ok')toast('«Обновить» tugmasini bosing — ma\'lumotlar saqlanadi')}
+  catch(e){b.textContent='Qayta urinish';toast('Yuklab bo\'lmadi — internetni tekshiring')}finally{b.disabled=false}});
+$('#verChk').addEventListener('click',()=>checkUpd(true));
+
 /* ---------- navigatsiya ---------- */
 function navTo(r){const g=r.gps&&isFinite(r.gps.lat)&&isFinite(r.gps.lng)?r.gps:null,addr=(r.address||'').trim();
   if(!g&&!addr){toast('Manzil yoki GPS kiritilmagan');return}
@@ -716,7 +735,8 @@ addEventListener('online',net);addEventListener('offline',net);
       {id:'namuna2',sample:true,title:'Navoiy ko\'chasi piyodalar ko\'prigi',type:'Ko\'prik',state:'Avariya holati',person:'',phone:'99890',address:'',gps:{lat:69.2401,lng:41.3259,acc:120,t:now},measures:[{n:'Oraliq',l:'24',w:'3.5',h:'',q:''},{n:'Tayanch ustun',l:'0.6',w:'0.6',h:'550',q:'4'}],photos:[],notes:'Ustunlardan birida diagonal yoriq, armatura ko\'rinib qolgan.',createdAt:now-86400000}];
     for(const r of S)await store.put(r);try{localStorage.setItem('dd-seeded','1')}catch(e){}await load()}
   draft=blank();fillForm();route();
-  if(NATIVE){micSetup();nanoInit();syncCalls();window.__share()}
+  if(!NATIVE)$('#verChk').hidden=true;
+  if(NATIVE){micSetup();nanoInit();syncCalls();window.__share();try{$('#verTxt').textContent='Versiya 1.0.'+Android.appVersion()+'.'}catch(e){}setTimeout(()=>checkUpd(false),2500)}
   else if(window.claude&&claude.use){
     claude.use('dictation').then(d=>{dict=d;micSetup()}).catch(()=>micSetup());
     claude.use('downloads').then(d=>{downloads=d}).catch(()=>{});
