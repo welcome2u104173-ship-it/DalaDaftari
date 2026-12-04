@@ -574,6 +574,7 @@ class Bridge(private val act: MainActivity) {
         act.lifecycleScope.launch(Dispatchers.IO) {
             val images = JSONArray()
             val audios = JSONArray()
+            val files = JSONArray()
             var skipped = 0
             for (u in uris.take(20)) {
                 try {
@@ -603,13 +604,25 @@ class Bridge(private val act: MainActivity) {
                                 put("data", "data:$m;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP))
                             })
                         }
-                        else -> skipped++
+                        else -> {
+                            // PDF, hujjat, video va boshqa fayllar (25 MB gacha)
+                            var size = -1L
+                            cr.query(u, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c -> if (c.moveToFirst() && !c.isNull(0)) size = c.getLong(0) }
+                            if (size > 25L * 1024 * 1024) { skipped++; continue }
+                            val bytes = cr.openInputStream(u)?.use { it.readBytes() } ?: continue
+                            if (bytes.size > 25 * 1024 * 1024) { skipped++; continue }
+                            val m = mime.ifBlank { "application/octet-stream" }
+                            files.put(JSONObject().apply {
+                                put("name", name); put("mime", m); put("size", bytes.size)
+                                put("data", "data:$m;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP))
+                            })
+                        }
                     }
                 } catch (_: Exception) { skipped++ }
             }
-            if (text.isBlank() && images.length() == 0 && audios.length() == 0 && skipped == 0) return@launch
+            if (text.isBlank() && images.length() == 0 && audios.length() == 0 && files.length() == 0 && skipped == 0) return@launch
             pendingShare = JSONObject().apply {
-                put("text", text); put("images", images); put("audios", audios); put("skipped", skipped)
+                put("text", text); put("images", images); put("audios", audios); put("files", files); put("skipped", skipped)
             }.toString()
             emit("__share")
         }
