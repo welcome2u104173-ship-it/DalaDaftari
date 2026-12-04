@@ -34,6 +34,7 @@ button{cursor:pointer}
 <symbol id="i-list" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.5" d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-ai" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></symbol>
+<symbol id="i-nav" viewBox="0 0 24 24"><path fill="currentColor" d="M21 3L3 10.5l7.2 2.3L12.5 20z"/></symbol>
 <symbol id="i-ruler" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/></symbol>
 </svg>
 
@@ -251,6 +252,8 @@ label.f .in{margin-top:4px}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.navbtn{width:100%;margin:2px 0 6px;font-size:17px;min-height:52px}.navbtn svg{width:22px;height:22px}
+.navlinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.navlinks a{text-align:center;text-decoration:none;color:var(--ink);font-size:14px;font-weight:600;padding:10px 4px;border:1px solid var(--line);border-radius:10px}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw}
 .toast.on{opacity:1}
 </style>
@@ -337,22 +340,24 @@ sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.classList.remove('o
 document.addEventListener('keydown',e=>{if(e.key==='Escape')sheet.classList.remove('on')});
 function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=check(r,recs).sort((a,b)=>sevW[a.sev]-sevW[b.sev]);
   const ms=r.measures||[];
-  $('#sheetBody').innerHTML=`<div class="bar" style="justify-content:space-between"><h2>${esc(r.title||'Nomsiz')}</h2><button class="btn ghost" data-a="close" aria-label="Yopish">✕</button></div>
+  $('#sheetBody').innerHTML=`<div class="bar" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><h2 style="flex:1">${esc(r.title||'Nomsiz')}</h2><button class="btn ghost" data-a="close" aria-label="Yopish">✕</button></div>
   <dl class="dl"><dt>Turi</dt><dd>${esc(r.type)}</dd><dt>Holati</dt><dd>${esc(r.state)}</dd><dt>Mas'ul</dt><dd>${esc(r.person||'—')} ${esc(r.phone||'')}</dd><dt>Manzil</dt><dd>${esc(r.address||'—')}</dd>
   <dt>GPS</dt><dd>${r.gps?`<a href="https://www.openstreetmap.org/?mlat=${+r.gps.lat}&mlon=${+r.gps.lng}#map=18/${+r.gps.lat}/${+r.gps.lng}" target="_blank" rel="noopener">${fmt(r.gps.lat)}, ${fmt(r.gps.lng)}</a>${r.gps.acc?' (±'+Math.round(r.gps.acc)+' m)':''}`:'—'}</dd>
   <dt>Sana</dt><dd>${esc(fdate(r.createdAt))}</dd></dl>
+  ${(r.gps||r.address?.trim())?`<button class="btn sup navbtn" data-a="nav"><svg><use href="#i-nav"/></svg>Yo'l ko'rsatish</button><div class="navlinks" id="navLinks" hidden></div>`:''}
   ${ms.length?`<table><thead><tr><th>Element</th><th class="n">U×E×B</th><th class="n">Soni</th><th class="n">Natija</th></tr></thead><tbody>${ms.map(m=>{const c=calc(m);return`<tr><td>${esc(m.n||'—')}</td><td class="n">${esc([m.l,m.w,m.h].filter(x=>x!==''&&x!=null).join('×')||'—')}</td><td class="n">${esc(m.q||1)}</td><td class="n">${c.u?fmt(c.v)+' '+c.u:'—'}</td></tr>`}).join('')}</tbody></table><p class="meta">Jami: ${esc(totStr(totals(ms))||'—')}</p>`:''}
   ${r.photos?.length?`<div class="ph">${r.photos.map(p=>`<div><img src="${esc(p)}" alt="Obyekt rasmi"></div>`).join('')}</div>`:''}
   ${r.notes?`<h3 class="h3s">Izoh</h3><p style="white-space:pre-wrap">${esc(r.notes)}</p>`:''}
   <h3 class="h3s">Tekshiruv</h3>${iss.length?iss.map(i=>`<div class="issue"><span class="sev ${i.sev}">${sevTxt[i.sev]}</span><span>${esc(i.msg)}</span></div>`).join(''):'<p class="meta">Muammo topilmadi ✓</p>'}
   <div id="recAi">${r.ai?`<h3 class="h3s">AI xulosa</h3><div style="white-space:pre-wrap">${esc(r.ai)}</div>`:''}</div>
-  <div class="bar" style="margin-top:16px"><button class="btn pri" data-a="ai" ${aiReady()?'':'hidden'}><svg><use href="#i-ai"/></svg>AI tahlil</button><button class="btn" data-a="edit">Tahrirlash</button><button class="btn danger" data-a="del">O'chirish</button></div>`;
+    <div class="bar" style="margin-top:16px"><button class="btn pri" data-a="ai" ${aiReady()?'':'hidden'}><svg><use href="#i-ai"/></svg>AI tahlil</button><button class="btn" data-a="edit">Tahrirlash</button><button class="btn danger" data-a="del">O'chirish</button></div>`;
   sheet.classList.add('on');
   $('#sheetBody').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
     if(a==='close')sheet.classList.remove('on');
     if(a==='edit'){sheet.classList.remove('on');startEdit(r)}
     if(a==='del'){const b=e.target.closest('[data-a]');if(b.dataset.sure){await store.del(r.id);await load();sheet.classList.remove('on');renderAll();toast('O\'chirildi')}else{b.dataset.sure=1;b.textContent='Rostdan o\'chirilsinmi? Yana bosing'}}
-    if(a==='ai')aiOne(r,e.target.closest('[data-a]'))};
+    if(a==='ai')aiOne(r,e.target.closest('[data-a]'));
+    if(a==='nav')navTo(r)};
 }
 
 /* ---------- form ---------- */
@@ -563,6 +568,14 @@ async function aiOne(r,btn){btn.disabled=true;const box=$('#recAi');box.innerHTM
 function localSummary(){const all=recs.flatMap(r=>check(r,recs));const nb=all.filter(i=>i.sev==='b').length,nw=all.filter(i=>i.sev==='w').length;
   const av=recs.filter(r=>r.state==='Avariya holati').map(r=>r.title),tm=recs.filter(r=>r.state==='Ta\'mirlash kerak').map(r=>r.title);
   return`Mahalliy xulosa (AI ulanmagan — internet va Claude ulanishi kerak):\n• ${recs.length} ta yozuv, ${nb} ta xato, ${nw} ta ogohlantirish.\n${av.length?'• Birinchi navbatda avariya holatidagi obyektlar: '+av.join(', ')+'.\n':''}${tm.length?'• Ta\'mirlash kerak: '+tm.join(', ')+'.\n':''}${recs.some(r=>!r.gps)?'• GPSsiz yozuvlarga joylashuv qo\'shing.\n':''}${recs.some(r=>!r.photos?.length)?'• Rasmsiz yozuvlarga kamida 1–2 ta rasm qo\'shing.\n':''}${nb?'• Yuqoridagi "Xato" belgili yozuvlarni tuzating.':''}`}
+
+/* ---------- navigatsiya ---------- */
+function navTo(r){const g=r.gps&&isFinite(r.gps.lat)&&isFinite(r.gps.lng)?r.gps:null,addr=(r.address||'').trim();
+  if(!g&&!addr){toast('Manzil yoki GPS kiritilmagan');return}
+  if(NATIVE){try{Android.navigate(g?String(g.lat):'',g?String(g.lng):'',addr,r.title||'Obyekt')}catch(e){toast('Navigatorni ochib bo\'lmadi')}return}
+  const q=g?g.lat+','+g.lng:encodeURIComponent(addr);
+  const L=[['Google Maps',`https://www.google.com/maps/dir/?api=1&destination=${q}`],['Yandex',g?`https://yandex.uz/maps/?rtext=~${g.lat},${g.lng}&rtt=auto`:`https://yandex.uz/maps/?text=${q}`],['2GIS',g?`https://2gis.uz/directions/points/%7C${g.lng},${g.lat}`:`https://2gis.uz/search/${q}`]];
+  const box=$('#navLinks');box.innerHTML=L.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('');box.hidden=false}
 
 /* ---------- routing ---------- */
 const VIEWS=['yozuvlar','yangi','tahlil'];
