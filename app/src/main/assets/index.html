@@ -13,11 +13,11 @@
    PICTURE: the working list of site records itself, then a GPS plot on graph paper
    COLOUR and TYPE: survey teal band, white paper, safety-orange actions; Archivo + Inter
    LAYOUT: one column app, bottom nav, sheets for detail */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1316);--paper:light-dark(#f3f5f6,#182026);--ink:light-dark(#141a1f,#edf1f3);--mute:light-dark(#5a6670,#9aa7b1);--line:light-dark(#d8dee2,#2a343b);--acc:light-dark(#e8501a,#ff6b36);--accInk:#fff;--sup:light-dark(#0f6e8c,#13607a);--ok:light-dark(#1d7a46,#4cc282);--warn:light-dark(#a86200,#f0a43a);--bad:light-dark(#c42b1c,#ff6b5e)}
+:root{color-scheme:light dark;--bg:light-dark(#eef3f5,#0c1114);--card:light-dark(#ffffff,#161e23);--paper:light-dark(#f2f6f7,#1d262c);--shadow:0 1px 2px rgba(10,40,52,.06),0 6px 18px rgba(10,40,52,.07);--ink:light-dark(#141a1f,#edf1f3);--mute:light-dark(#5a6670,#9aa7b1);--line:light-dark(#d8dee2,#2a343b);--acc:light-dark(#e8501a,#ff6b36);--accInk:#fff;--sup:light-dark(#0f6e8c,#13607a);--ok:light-dark(#1d7a46,#4cc282);--warn:light-dark(#a86200,#f0a43a);--bad:light-dark(#c42b1c,#ff6b5e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
-h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "SamsungOne",Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:92px;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Archivo,"SamsungOne",Inter,system-ui,sans-serif;line-height:1.15;margin:0;text-wrap:balance;letter-spacing:-.01em}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -36,13 +36,16 @@ button{cursor:pointer}
 <symbol id="i-ai" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></symbol>
 <symbol id="i-nav" viewBox="0 0 24 24"><path fill="currentColor" d="M21 3L3 10.5l7.2 2.3L12.5 20z"/></symbol>
 <symbol id="i-pen" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></symbol>
+<symbol id="i-tg" viewBox="0 0 24 24"><path fill="currentColor" d="M21.5 4.2 2.9 11.4c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.7c.3-1.3-.5-1.9-1.5-1.5zM8.9 14.1l9.6-6.1-7.6 7.4-.3 3.3z"/></symbol>
 <symbol id="i-ruler" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/></symbol>
 </svg>
 
 <style>
-.top{position:sticky;top:0;z-index:4;background:var(--sup);color:#fff;background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px);background-size:18px 18px;padding:10px 0}
+.top{position:sticky;top:0;z-index:4;color:#fff;background:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px) 0 0/20px 20px,linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px) 0 0/20px 20px,linear-gradient(135deg,#1497b5,#0a4f66);padding:12px 0 13px;box-shadow:0 4px 16px rgba(10,79,102,.22)}
+.logo{width:38px;height:38px;border-radius:11px;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .top .wrap{display:flex;align-items:center;gap:8px}
-.top h1{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.top h1{font-size:21px;font-weight:800;letter-spacing:-.01em}
 .top p{margin:0;opacity:.8;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:600px){#netTxt{display:none}.chip{padding:4px 8px}}
 .top .grow{flex:1}
@@ -51,6 +54,7 @@ button{cursor:pointer}
 .dot.off{background:#ffc45c}
 </style>
 <header class="top"><div class="wrap">
+  <svg class="logo" viewBox="18 18 72 72" aria-hidden="true"><defs><linearGradient id="lgB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1fb0cf"/><stop offset="1" stop-color="#0c5f7a"/></linearGradient><linearGradient id="lgP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#E2471A"/></linearGradient></defs><rect x="18" y="18" width="72" height="72" fill="url(#lgB)"/><g transform="translate(-4,-3)"><path d="M38,31h28a4,4 0 0 1 4,4v40a4,4 0 0 1 -4,4h-28a4,4 0 0 1 -4,-4v-40a4,4 0 0 1 4,-4z" fill="#fff"/><path d="M34,35a4,4 0 0 1 4,-4h3v48h-3a4,4 0 0 1 -4,-4z" fill="#BFE3EC"/><path d="M46,42h17M46,49h17M46,56h12" stroke="#9CC3CF" stroke-width="2.4" stroke-linecap="round"/><path d="M70,52c-7,0 -12.5,5.4 -12.5,12.1c0,8.6 12.5,19.4 12.5,19.4s12.5,-10.8 12.5,-19.4c0,-6.7 -5.5,-12.1 -12.5,-12.1z" fill="url(#lgP)"/><circle cx="70" cy="64" r="4.6" fill="#fff"/><path d="M63,30l1.4,3.6l3.6,1.4l-3.6,1.4l-1.4,3.6l-1.4,-3.6l-3.6,-1.4l3.6,-1.4z" fill="#FFC94A"/></g></svg>
   <div class="grow"><h1>Dala daftari</h1><p>Yig'ish · tekshirish · AI tahlil</p></div>
   <span class="chip" id="netChip"><span class="dot" id="netDot"></span><span id="netTxt">Onlayn</span></span>
   <span class="chip" id="cntChip">0 yozuv</span>
@@ -60,9 +64,10 @@ button{cursor:pointer}
 .view{display:none;padding:12px 0}
 .view.on{display:block}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
-.in,select.in,textarea.in{width:100%;min-height:44px;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:10px 12px;font-size:16px}
+.in,select.in,textarea.in{width:100%;min-height:46px;border:1px solid transparent;background:var(--card);border-radius:12px;padding:10px 12px;font-size:16px;box-shadow:var(--shadow);transition:border-color .15s,box-shadow .15s}
+.in:focus{outline:none;border-color:var(--sup);box-shadow:0 0 0 3px color-mix(in srgb,var(--sup) 18%,transparent)}
 textarea.in{min-height:110px;resize:vertical}
-.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px 14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;justify-content:center;white-space:nowrap}
+.btn{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:8px 14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;justify-content:center;white-space:nowrap}
 .btn svg{width:20px;height:20px}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
 .btn.sup{background:var(--sup);border-color:var(--sup);color:#fff}
@@ -70,11 +75,11 @@ textarea.in{min-height:110px;resize:vertical}
 .btn.danger{color:var(--bad);border-color:var(--bad)}
 .btn[disabled]{opacity:.5;cursor:default}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
-.fchip{flex:none;min-height:36px;border-radius:99px;border:1px solid var(--line);background:var(--bg);padding:4px 12px;font-size:14px;font-weight:500}
-.fchip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.card{display:grid;grid-template-columns:60px minmax(0,1fr);gap:12px;padding:10px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:var(--bg);width:100%;text-align:left;transition:transform .12s}
+.fchip{flex:none;min-height:36px;border-radius:99px;border:1px solid transparent;background:var(--card);box-shadow:0 1px 2px rgba(10,40,52,.06);padding:4px 12px;font-size:14px;font-weight:500}
+.fchip.on{background:var(--sup);color:#fff;border-color:var(--sup)}
+.card{display:grid;grid-template-columns:68px minmax(0,1fr);gap:12px;padding:10px;margin-bottom:10px;border:0;border-radius:18px;background:var(--card);box-shadow:var(--shadow);color:inherit;width:100%;text-align:left;transition:transform .12s}
 .card:active{transform:scale(.985)}
-.thumb{width:60px;height:60px;border-radius:10px;background:var(--paper);object-fit:cover;display:grid;place-items:center;color:var(--mute)}
+.thumb{width:68px;height:68px;border-radius:14px;background:var(--paper);object-fit:cover;display:grid;place-items:center;color:var(--mute)}
 .thumb svg{width:26px;height:26px}
 .card h3{font-size:17px;font-weight:600;font-family:Inter,sans-serif}
 .meta{color:var(--mute);font-size:14px}
@@ -84,6 +89,7 @@ textarea.in{min-height:110px;resize:vertical}
 .tag.b{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
 .tag.s{color:var(--sup);background:color-mix(in srgb,var(--sup) 14%,transparent)}
 .empty{text-align:center;padding:48px 16px;color:var(--mute)}
+.pill{display:inline-block;font-size:12.5px;font-weight:600;border-radius:99px;padding:1px 9px;white-space:nowrap;vertical-align:1px}
 .note{font-size:13px;color:var(--mute)}
 .exp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}.exp .btn{padding:8px 4px;font-size:14px}
 </style>
@@ -105,7 +111,7 @@ textarea.in{min-height:110px;resize:vertical}
 
 <style>
 .form h2{font-size:22px;margin-bottom:2px}
-.sec{background:var(--paper);border-radius:16px;padding:14px;margin-top:12px}
+.sec{background:var(--card);border-radius:18px;padding:14px;margin-top:12px;box-shadow:var(--shadow)}
 .sec .in{background:var(--bg)}
 .sec h3{font-size:16px;display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .sec h3 svg{width:20px;height:20px;color:var(--sup)}
@@ -205,10 +211,10 @@ label.f .in{margin-top:4px}
 
 <style>
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
-.tile{background:var(--paper);border-radius:14px;padding:12px}
+.tile{background:var(--card);border-radius:16px;padding:12px;box-shadow:var(--shadow)}
 .tile b{display:block;font:800 clamp(22px,5vw,30px)/1.1 Archivo,sans-serif;font-variant-numeric:tabular-nums}
 .tile span{font-size:13px;color:var(--mute)}
-.ai{background:color-mix(in srgb,var(--sup) 8%,var(--bg));border:1px solid color-mix(in srgb,var(--sup) 35%,transparent);border-radius:16px;padding:16px;margin-bottom:22px}
+.ai{background:linear-gradient(160deg,color-mix(in srgb,var(--sup) 10%,var(--card)),var(--card) 60%);box-shadow:var(--shadow);border:1px solid color-mix(in srgb,var(--sup) 22%,transparent);border-radius:16px;padding:16px;margin-bottom:22px}
 .ai h2{font-size:22px;display:flex;gap:8px;align-items:center}
 .ai h2 svg{width:22px;height:22px;color:var(--acc)}
 .ai .out{white-space:pre-wrap;margin-top:12px;font-size:15px}
@@ -234,7 +240,7 @@ label.f .in{margin-top:4px}
     <h2><svg><use href="#i-ai"/></svg>Tekshiruv va AI maslahat</h2>
     <p class="note" id="aiNote">Avval mahalliy tekshiruv natijalari ko'rsatiladi. "AI tahlil" barcha yozuvlarni (rasmlar bilan) tekshirib, xatolar va maslahatlar beradi.</p>
     <div class="bar" style="margin-top:10px"><button class="btn pri" id="aiAll"><svg><use href="#i-ai"/></svg>AI bilan to'liq tahlil</button><button class="btn ghost" id="aiStop" hidden>To'xtatish</button></div>
-    <button class="btn" id="aiShare" style="width:100%;margin-top:8px">Barchasini boshqa AI'ga yuborish (GPT, Claude, Gemini…)</button>
+    <button class="btn" id="aiShare" style="width:100%;margin-top:8px;white-space:normal;text-align:center">Barchasini boshqa AI'ga yuborish (GPT, Claude, Gemini…)</button>
     <div id="issues"></div>
     <div class="out" id="aiOut"></div>
   </div>
@@ -249,22 +255,38 @@ label.f .in{margin-top:4px}
 </main>
 
 <style>
-.nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+.nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);display:flex;justify-content:center;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
 .nav a{flex:1;max-width:180px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:600;color:var(--mute);text-decoration:none;padding:6px;border-radius:10px;min-height:52px;justify-content:center}
 .nav a svg{width:22px;height:22px}
-.nav a.on{color:var(--sup)}
+.nav a.on{color:var(--sup)}.nav a.on:not(.add) svg{background:color-mix(in srgb,var(--sup) 14%,transparent);border-radius:99px;padding:3px 14px;width:52px;height:28px;box-sizing:border-box}
 .nav a.add{flex:none;width:60px;height:60px;min-height:0;border-radius:50%;color:var(--accInk);background:var(--acc);margin-top:-22px;box-shadow:0 6px 16px color-mix(in srgb,var(--acc) 40%,transparent);font-size:0;gap:0}
 .nav a.add svg{width:28px;height:28px}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:10;align-items:flex-end;justify-content:center}
 .sheet.on{display:flex}
-.sheet>div{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 16px 28px}
+.sheet{-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.sheet>div{background:var(--bg);width:100%;max-width:760px;max-height:94vh;overflow:auto;border-radius:24px 24px 0 0;padding:10px 16px 28px;box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+.grab{width:42px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 10px}
+.hero{width:100%;height:190px;object-fit:cover;border-radius:18px;display:block;margin-bottom:12px}
+.info{background:var(--card);border-radius:18px;padding:4px 14px;box-shadow:var(--shadow);margin:12px 0}
+.info .dl{margin:8px 0}
+.qa{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0}
+.qab{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:4px 0;font-size:12.5px;font-weight:600;color:var(--ink);text-decoration:none;cursor:pointer}
+.qab span{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;color:#fff;box-shadow:0 4px 12px rgba(10,40,52,.16)}
+.qab svg{width:24px;height:24px}
+.qab:active span{transform:scale(.94)}
+.blk{background:var(--card);border-radius:18px;padding:12px 14px;box-shadow:var(--shadow);margin:12px 0}
+.blk .h3s:first-child{margin-top:2px}.blk table{margin:0}.blk .ph{margin-bottom:0}
+#recAi:not(:empty){background:linear-gradient(160deg,color-mix(in srgb,var(--sup) 10%,var(--card)),var(--card) 60%);border-radius:18px;padding:12px 14px;box-shadow:var(--shadow);margin:12px 0}#recAi .h3s:first-child{margin-top:2px}
+.qab:disabled span{filter:grayscale(.7);opacity:.6}
 .sheet h2{font-size:24px}
+.addr-auto{font-size:12px;color:var(--mute);font-weight:500}
 .dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:4px 12px;font-size:15px;margin:12px 0}
 .dl dt{color:var(--mute)}.dl dd{margin:0}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .navbtn{width:100%;margin:2px 0 6px;font-size:17px;min-height:52px}.navbtn svg{width:22px;height:22px}
+.sec h3 svg{width:32px;height:32px;padding:6px;border-radius:10px;background:color-mix(in srgb,var(--sup) 12%,transparent);box-sizing:border-box}
 .navlinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.navlinks a{text-align:center;text-decoration:none;color:var(--ink);font-size:14px;font-weight:600;padding:10px 4px;border:1px solid var(--line);border-radius:10px}
 .call{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}.callh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.call .bar{margin:8px 0 0;gap:6px}.call .btn{min-height:40px;padding:6px 10px;font-size:14px}
 .tr{white-space:pre-wrap;font-size:14.5px;background:var(--paper);border-radius:10px;padding:10px;margin-top:8px;max-height:320px;overflow:auto}
@@ -363,6 +385,8 @@ function check(r,all){const out=[];const add=(sev,msg)=>out.push({sev,msg,id:r.i
   if(r.gps)all.forEach(x=>{if(x.id<r.id&&x.gps&&x.title!==r.title&&Math.abs(x.gps.lat-r.gps.lat)<0.0002&&Math.abs(x.gps.lng-r.gps.lng)<0.0002)add('i','"'+x.title+'" bilan bir xil joyda (≈20 m)')});
   return out}
 const sevW={b:0,w:1,i:2},sevTxt={b:'Xato',w:'Diqqat',i:'Eslatma'};
+const STC={'Yangi qurilish':'#2563eb','Ish jarayonida':'#0f7f9e','Ta\'mirlash kerak':'#c2410c','Avariya holati':'#c42b1c','Tugallangan':'#15803d'};
+const stPill=st=>{const c=STC[st]||'#5a6670';return`<span class="pill" style="color:${c};background:color-mix(in srgb,${c} 13%,transparent)">${esc(st)}</span>`};
 
 /* ---------- list view ---------- */
 let filt='Hammasi';
@@ -372,9 +396,9 @@ function renderList(){
   const L=recs.filter(r=>(filt==='Hammasi'||r.type===filt||(filt==='Xatolik bor'&&check(r,recs).some(i=>i.sev==='b')))&&(!q||[r.title,r.address,r.notes,r.person].join(' ').toLowerCase().includes(q)));
   $('#list').innerHTML=L.length?L.map(r=>{const iss=check(r,recs),nb=iss.filter(i=>i.sev==='b').length,nw=iss.filter(i=>i.sev==='w').length,t=totStr(totals(r.measures||[]));
     return `<button class="card" data-id="${esc(r.id)}">${(r.photos?.[0]||r.sketches?.[0]?.img)?`<img class="thumb" src="${esc(r.photos?.[0]||r.sketches[0].img)}" alt="">`:`<span class="thumb"><svg><use href="#i-cam"/></svg></span>`}
-    <span><h3>${esc(r.title||'Nomsiz')}</h3><span class="meta">${esc(r.type)} · ${esc(r.state)} · ${esc(fdate(r.createdAt))}</span>
+    <span><h3>${esc(r.title||'Nomsiz')}</h3><span class="meta">${stPill(r.state)} ${esc(r.type)} · ${esc(fdate(r.createdAt))}</span>
     <span class="tags">${r.sample?'<span class="tag s">Namuna</span>':''}${r.gps?'<span class="tag">GPS</span>':''}${r.photos?.length?`<span class="tag">${r.photos.length} rasm</span>`:''}${r.sketches?.length?`<span class="tag">✏ ${r.sketches.length}</span>`:''}${r.calls?.length?`<span class="tag">📞 ${r.calls.length}</span>`:''}${(r.msgs?.length||r.audios?.length)?`<span class="tag">✈ ${(r.msgs?.length||0)+(r.audios?.length||0)}</span>`:''}${t?`<span class="tag">${esc(t)}</span>`:''}${nb?`<span class="tag b">${nb} xato</span>`:''}${nw?`<span class="tag w">${nw} ogohl.</span>`:''}</span></span></button>`}).join('')
-    :`<div class="empty">${recs.length?'Hech narsa topilmadi.':'Hali yozuv yo\'q. Pastdagi "Yangi" tugmasini bosing.'}</div>`;
+    :`<div class="empty">${recs.length?'Hech narsa topilmadi.':'<svg style="width:56px;height:56px;color:var(--sup);opacity:.6"><use href="#i-list"/></svg><p>Hali yozuv yo\'q.</p><a class="btn pri" href="#yangi">Birinchi obyektni qo\'shish</a>'}</div>`;
 }
 $('#q').addEventListener('input',renderList);
 $('#fchips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;renderList()}});
@@ -386,21 +410,29 @@ sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.classList.remove('o
 document.addEventListener('keydown',e=>{if(e.key==='Escape')sheet.classList.remove('on')});
 function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=check(r,recs).sort((a,b)=>sevW[a.sev]-sevW[b.sev]);
   const ms=r.measures||[];
-  $('#sheetBody').innerHTML=`<div class="bar" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><h2 style="flex:1">${esc(r.title||'Nomsiz')}</h2><button class="btn ghost" data-a="close" aria-label="Yopish">✕</button></div>
-  <dl class="dl"><dt>Turi</dt><dd>${esc(r.type)}</dd><dt>Holati</dt><dd>${esc(r.state)}</dd><dt>Mas'ul</dt><dd>${esc(r.person||'—')} ${esc(r.phone||'')}</dd><dt>Manzil</dt><dd>${esc(r.address||'—')}</dd>
-  <dt>GPS</dt><dd>${r.gps?`<a href="https://www.openstreetmap.org/?mlat=${+r.gps.lat}&mlon=${+r.gps.lng}#map=18/${+r.gps.lat}/${+r.gps.lng}" target="_blank" rel="noopener">${fmt(r.gps.lat)}, ${fmt(r.gps.lng)}</a>${r.gps.acc?' (±'+Math.round(r.gps.acc)+' m)':''}`:'—'}</dd>
-  <dt>Sana</dt><dd>${esc(fdate(r.createdAt))}</dd></dl>
-  ${(r.gps||r.address?.trim())?`<button class="btn sup navbtn" data-a="nav"><svg><use href="#i-nav"/></svg>Yo'l ko'rsatish</button><div class="navlinks" id="navLinks" hidden></div>`:''}
-  ${ms.length?`<table><thead><tr><th>Element</th><th class="n">U×E×B</th><th class="n">Soni</th><th class="n">Natija</th></tr></thead><tbody>${ms.map(m=>{const c=calc(m);return`<tr><td>${esc(m.n||'—')}</td><td class="n">${esc([m.l,m.w,m.h].filter(x=>x!==''&&x!=null).join('×')||'—')}</td><td class="n">${esc(m.q||1)}</td><td class="n">${c.u?fmt(c.v)+' '+c.u:'—'}</td></tr>`}).join('')}</tbody></table><p class="meta">Jami: ${esc(totStr(totals(ms))||'—')}</p>`:''}
-  ${r.photos?.length?`<div class="ph">${r.photos.map((p,i)=>`<div><img src="${esc(p)}" alt="Obyekt rasmi" data-a="skphoto" data-i="${i}"></div>`).join('')}</div>`:''}
-  ${(r.sketches||[]).length?`<h3 class="h3s">Eskizlar</h3><div class="ph">${r.sketches.map((k,i)=>`<div><img src="${esc(k.img)}" alt="Eskiz ${i+1}" data-a="skedit" data-i="${i}"></div>`).join('')}</div>`:''}
-  <div class="bar" style="margin-top:10px"><button class="btn" data-a="sknew"><svg><use href="#i-pen"/></svg>Eskiz chizish (S Pen)</button></div>
-  ${callsHtml(r)}
-  ${tgHtml(r)}
-  ${r.notes?`<h3 class="h3s">Izoh</h3><p style="white-space:pre-wrap">${esc(r.notes)}</p>`:''}
-  <h3 class="h3s">Tekshiruv</h3>${iss.length?iss.map(i=>`<div class="issue"><span class="sev ${i.sev}">${sevTxt[i.sev]}</span><span>${esc(i.msg)}</span></div>`).join(''):'<p class="meta">Muammo topilmadi ✓</p>'}
+  const ph0=phones(r)[0],tl=tgLink(r.tg),canNav=!!(r.gps||r.address?.trim());
+  $('#sheetBody').innerHTML=`<div class="grab"></div>
+  ${r.photos?.[0]?`<img class="hero" src="${esc(r.photos[0])}" alt="Obyekt rasmi" data-a="skphoto" data-i="0">`:''}
+  <div class="bar" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start;margin:0"><div style="flex:1"><h2>${esc(r.title||'Nomsiz')}</h2><div class="meta" style="margin-top:6px">${stPill(r.state)} ${esc(r.type)} · ${esc(fdate(r.createdAt))}</div></div><button class="btn ghost" data-a="close" aria-label="Yopish">✕</button></div>
+  <div class="qa">
+    <button class="qab" data-a="nav" ${canNav?'':'disabled style="opacity:.55"'}><span style="background:#0f7f9e"><svg><use href="#i-nav"/></svg></span>Yo'l</button>
+    <button class="qab" data-a="dial" ${ph0?'':'disabled style="opacity:.55"'}><span style="background:#15803d"><svg><use href="#i-phone"/></svg></span>Qo'ng'iroq</button>
+    ${tl?`<a class="qab" href="${esc(tl)}" target="_blank" rel="noopener"><span style="background:#229ed9"><svg><use href="#i-tg"/></svg></span>Telegram</a>`:`<button class="qab" disabled style="opacity:.55"><span style="background:#229ed9"><svg><use href="#i-tg"/></svg></span>Telegram</button>`}
+    <button class="qab" data-a="sknew"><span style="background:#6d28d9"><svg><use href="#i-pen"/></svg></span>Eskiz</button>
+    <button class="qab" data-a="share"><span style="background:var(--acc)"><svg><use href="#i-ai"/></svg></span>AI'ga</button>
+  </div>
+  <div class="navlinks" id="navLinks" hidden></div>
+  <div class="info"><dl class="dl"><dt>Mas'ul</dt><dd>${esc(r.person||'—')} ${esc(r.phone||'')}</dd><dt>Manzil</dt><dd>${esc(r.address||'—')}${r.addrAuto&&r.address?' <span class="addr-auto">· GPS bo\'yicha taxminiy</span>':''}</dd>
+  <dt>GPS</dt><dd>${r.gps?`<a href="https://www.openstreetmap.org/?mlat=${+r.gps.lat}&mlon=${+r.gps.lng}#map=18/${+r.gps.lat}/${+r.gps.lng}" target="_blank" rel="noopener">${fmt(r.gps.lat)}, ${fmt(r.gps.lng)}</a>${r.gps.acc?' (±'+Math.round(r.gps.acc)+' m)':''}`:'—'}</dd></dl></div>
+  ${ms.length?`<div class="blk"><h3 class="h3s">O'lchovlar</h3><table><thead><tr><th>Element</th><th class="n">U×E×B</th><th class="n">Soni</th><th class="n">Natija</th></tr></thead><tbody>${ms.map(m=>{const c=calc(m);return`<tr><td>${esc(m.n||'—')}</td><td class="n">${esc([m.l,m.w,m.h].filter(x=>x!==''&&x!=null).join('×')||'—')}</td><td class="n">${esc(m.q||1)}</td><td class="n">${c.u?fmt(c.v)+' '+c.u:'—'}</td></tr>`}).join('')}</tbody></table><p class="meta" style="margin-bottom:0">Jami: ${esc(totStr(totals(ms))||'—')}</p></div>`:''}
+  ${r.photos?.length>1?`<div class="blk"><h3 class="h3s">Rasmlar</h3><div class="ph">${r.photos.map((p,i)=>`<div><img src="${esc(p)}" alt="Obyekt rasmi" data-a="skphoto" data-i="${i}"></div>`).join('')}</div></div>`:''}
+  ${(r.sketches||[]).length?`<div class="blk"><h3 class="h3s">Eskizlar</h3><div class="ph">${r.sketches.map((k,i)=>`<div><img src="${esc(k.img)}" alt="Eskiz ${i+1}" data-a="skedit" data-i="${i}"></div>`).join('')}</div></div>`:''}
+  ${(h=>h.trim()?`<div class="blk">${h}</div>`:'')(callsHtml(r))}
+  ${(h=>h.trim()?`<div class="blk">${h}</div>`:'')(tgHtml(r))}
+  ${r.notes?`<div class="blk"><h3 class="h3s">Izoh</h3><p style="white-space:pre-wrap;margin-bottom:0">${esc(r.notes)}</p></div>`:''}
+  <div class="blk"><h3 class="h3s">Tekshiruv</h3>${iss.length?iss.map(i=>`<div class="issue"><span class="sev ${i.sev}">${sevTxt[i.sev]}</span><span>${esc(i.msg)}</span></div>`).join(''):'<p class="meta">Muammo topilmadi ✓</p>'}</div>
   <div id="recAi">${r.ai?`<h3 class="h3s">AI xulosa</h3><div style="white-space:pre-wrap">${esc(r.ai)}</div>`:''}</div>
-    <div class="bar" style="margin-top:16px"><button class="btn pri" data-a="ai" ${aiReady()?'':'hidden'}><svg><use href="#i-ai"/></svg>AI tahlil</button><button class="btn" data-a="share">AI'ga yuborish</button><button class="btn" data-a="edit">Tahrirlash</button><button class="btn danger" data-a="del">O'chirish</button></div>`;
+    <div class="bar" style="margin-top:16px"><button class="btn pri" data-a="ai" ${aiReady()?'':'hidden'}><svg><use href="#i-ai"/></svg>AI tahlil</button><button class="btn" data-a="edit">Tahrirlash</button><button class="btn danger" data-a="del">O'chirish</button></div>`;
   sheet.classList.add('on');
   $('#sheetBody').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
     if(a==='close')sheet.classList.remove('on');
@@ -438,7 +470,7 @@ $('#f-state').innerHTML=STATES.map(t=>`<option>${esc(t)}</option>`).join('');
 const F=['title','type','state','person','phone','tg','address','notes'];
 function fillForm(){F.forEach(k=>$('#f-'+k).value=draft[k]||'');$('#f-lat').value=draft.gps?.lat??'';$('#f-lng').value=draft.gps?.lng??'';
   $('#formTitle').textContent=editing?'Yozuvni tahrirlash':'Yangi yozuv';showGps();renderMeasures();renderPhotos();renderSketches()}
-F.forEach(k=>$('#f-'+k).addEventListener('input',e=>draft[k]=e.target.value));
+F.forEach(k=>$('#f-'+k).addEventListener('input',e=>{draft[k]=e.target.value;if(k==='address')draft.addrAuto=false}));
 function startEdit(r){draft=JSON.parse(JSON.stringify(r));editing=true;fillForm();location.hash='yangi';if(location.hash==='#yangi')route()}
 function showGps(){$('#gpsVal').textContent=draft.gps?`${fmt(draft.gps.lat)}, ${fmt(draft.gps.lng)}${draft.gps.acc?' (±'+Math.round(draft.gps.acc)+' m)':''}`:'Hali olinmagan'}
 const manGps=()=>{const lat=parseFloat($('#f-lat').value.replace(',','.')),lng=parseFloat($('#f-lng').value.replace(',','.'));draft.gps=isFinite(lat)&&isFinite(lng)?{lat,lng,acc:null,t:Date.now(),manual:true}:null;showGps()};
@@ -446,7 +478,7 @@ $('#f-lat').addEventListener('input',manGps);$('#f-lng').addEventListener('input
 $('#gpsBtn').addEventListener('click',()=>{const msg=$('#gpsMsg');
   if(!navigator.geolocation){msg.textContent='Bu qurilmada GPS mavjud emas — koordinatani qo\'lda kiriting.';return}
   msg.textContent='Joylashuv aniqlanmoqda…';
-  navigator.geolocation.getCurrentPosition(p=>{draft.gps={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:p.coords.accuracy,t:Date.now()};$('#f-lat').value=draft.gps.lat;$('#f-lng').value=draft.gps.lng;showGps();msg.textContent='Joylashuv olindi.'},
+  navigator.geolocation.getCurrentPosition(p=>{draft.gps={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:p.coords.accuracy,t:Date.now()};$('#f-lat').value=draft.gps.lat;$('#f-lng').value=draft.gps.lng;showGps();msg.textContent='Joylashuv olindi.';autoAddr()},
     err=>{msg.textContent=(err.code===1?'Joylashuvga ruxsat berilmadi':'Joylashuv olinmadi')+'. Test (web) rejimida brauzer GPSni bloklashi mumkin — koordinatani qo\'lda kiriting. APK versiyada avtomatik ishlaydi.'},
     {enableHighAccuracy:true,timeout:15000,maximumAge:0})});
 
@@ -479,7 +511,7 @@ $('#saveBtn').addEventListener('click',async()=>{if(!draft.title.trim()){toast('
   draft.measures=draft.measures.filter(m=>m.n||m.l||m.w||m.h||m.q);
   const now=Date.now();if(!editing)draft.createdAt=now;draft.updatedAt=now;delete draft.sample;
   await store.put(draft);await load();const iss=check(draft,recs).filter(i=>i.sev==='b').length;
-  draft=blank();editing=false;fillForm();location.hash='yozuvlar';toast(iss?`Saqlandi — ${iss} ta xato bor, tekshiring`:'Saqlandi')});
+  draft=blank();editing=false;fillForm();location.hash='yozuvlar';setTimeout(fillAddrs,500);toast(iss?`Saqlandi — ${iss} ta xato bor, tekshiring`:'Saqlandi')});
 $('#cancelBtn').addEventListener('click',()=>{draft=blank();editing=false;fillForm();location.hash='yozuvlar'});
 
 /* ---------- voice → text ---------- */
@@ -656,7 +688,7 @@ const ctype={in:'↙ Kiruvchi',out:'↗ Chiquvchi',missed:'✕ Javobsiz',other:'
 function callsHtml(r){const ph=phones(r);if(!ph.length)return'';const C=r.calls||[];
   const perm=NATIVE&&!Android.hasCallPerms();
   return`<h3 class="h3s">Buyurtmachi bilan suhbatlar</h3>
-  <div class="bar"><button class="btn sup" data-a="dial">📞 Qo'ng'iroq qilish</button>${NATIVE&&!perm?'<button class="btn" data-a="sync">Yangilash</button>':''}</div>
+  ${NATIVE&&!perm?'<div class="bar"><button class="btn" data-a="sync">Qo\'ng\'iroqlarni yangilash</button></div>':''}
   ${perm?`<p class="note">Suhbatlarni avtomatik biriktirish uchun <button class="lnk" data-a="perm">qo'ng'iroqlar jurnaliga ruxsat bering</button>.</p>`:''}
   ${perm&&permHelp?`<p class="note">Ruxsat oynasi chiqmadimi? Android 16 Play Market'dan olinmagan ilovalarga bu ruxsatni cheklaydi: <button class="lnk" data-a="appset">ilova sozlamalarini oching</button> → yuqoridagi ⋮ → «Cheklangan sozlamalarga ruxsat berish», so'ng Ruxsatlar → «Qo'ng'iroqlar jurnali» va «Musiqa va audio» ni yoqing.</p>`:''}
   ${C.length?C.map((c,i)=>`<div class="call"><div class="callh"><b>${ctype[c.type]||'Qo\'ng\'iroq'}</b><span class="meta">${esc(fdate(c.date))} · ${dur(c.dur)}</span></div>
@@ -676,7 +708,7 @@ async function syncCalls(force){if(!NATIVE||syncing)return 0;try{if(!Android.has
     if(ch){calls.sort((a,b)=>b.date-a.date);r.calls=calls;await store.put(r);n++}}}
   finally{syncing=false}
   if(n){renderList();if($('#v-tahlil').classList.contains('on'))renderStats()}return n}
-window.onAppResume=()=>{syncCalls();if(window.__share)window.__share();checkUpd(false)};
+window.onAppResume=()=>{syncCalls();if(window.__share)window.__share();checkUpd(false);fillAddrs()};
 
 /* ---------- Telegram va ulashilgan ma'lumotlar ---------- */
 function tgLink(v){v=(v||'').trim();if(!v)return'';if(/^https?:\/\//.test(v))return v.startsWith('https://')?v:'';const d=v.replace(/[^\d+]/g,'');
@@ -684,7 +716,7 @@ function tgLink(v){v=(v||'').trim();if(!v)return'';if(/^https?:\/\//.test(v))ret
 function tgHtml(r){const M=r.msgs||[],A=r.audios||[],l=tgLink(r.tg);
   if(!l&&!M.length&&!A.length&&!NATIVE)return'';
   return`<h3 class="h3s">Telegram va yozishmalar</h3>
-  <div class="bar">${l?`<a class="btn sup" href="${esc(l)}" target="_blank" rel="noopener">✈ Telegram'da yozish</a>`:''}<button class="btn" data-a="tgpaste">Telegram'dan matn qo'yish</button></div>
+  <div class="bar"><button class="btn" data-a="tgpaste">Telegram'dan matn qo'yish</button></div>
   <p class="note">Rasm yoki ovozli xabar: Telegram'da faylni oching → ⋮ → Ulashish → «Dala daftari». Matn: xabarlarni belgilab «Nusxalash», so'ng yuqoridagi tugma.</p>
   ${A.map((au,i)=>`<div class="call"><div class="callh"><b>🎤 ${esc(au.name||'Ovozli xabar')}</b><span class="meta">${esc(fdate(au.date||r.updatedAt||r.createdAt))}</span></div>
     <audio controls preload="none" src="${esc(au.data)}"></audio>
@@ -754,6 +786,18 @@ $('#updBtn').addEventListener('click',async()=>{if(!upd)return;const b=$('#updBt
     b.textContent=r==='perm'?'Ruxsat bering, so\'ng qayta bosing':'Yangilash';if(r==='ok')toast('«Обновить» tugmasini bosing — ma\'lumotlar saqlanadi')}
   catch(e){b.textContent='Qayta urinish';toast('Yuklab bo\'lmadi — internetni tekshiring')}finally{b.disabled=false}});
 $('#verChk').addEventListener('click',()=>checkUpd(true));
+
+/* ---------- GPS bo'yicha taxminiy manzil (Google geokoder) ---------- */
+const geo=(lat,lng)=>!NATIVE?Promise.resolve(''):new Promise((res,rej)=>{const id=uid();nbWait[id]={res:v=>res(String(v||'').trim()),rej};setTimeout(()=>{if(nbWait[id]){delete nbWait[id];rej(new Error('timeout'))}},15000);try{Android.geocode(id,String(lat),String(lng))}catch(e){delete nbWait[id];rej(e)}});
+async function autoAddr(){if(!NATIVE||!draft.gps||draft.address?.trim())return;const m=$('#gpsMsg');
+  try{m.textContent='Manzil aniqlanmoqda…';const a=await geo(draft.gps.lat,draft.gps.lng);
+    if(a&&!draft.address?.trim()){draft.address=a;draft.addrAuto=true;$('#f-address').value=a;m.textContent='Manzil GPS bo\'yicha taxminan aniqlandi — kerak bo\'lsa tuzating.'}else m.textContent='Joylashuv olindi.'}
+  catch(e){m.textContent='Joylashuv olindi. Manzilni aniqlash uchun internet kerak.'}}
+let addrBusy=false;
+async function fillAddrs(){if(!NATIVE||addrBusy)return;addrBusy=true;let n=0;
+  try{for(const r of recs){if(n>=10)break;if(!r.gps||r.address?.trim())continue;
+      try{const a=await geo(r.gps.lat,r.gps.lng);if(a){r.address=a;r.addrAuto=true;await store.put(r);n++}}catch(e){break}}}
+  finally{addrBusy=false}if(n)renderList()}
 
 /* ---------- navigatsiya ---------- */
 function navTo(r){const g=r.gps&&isFinite(r.gps.lat)&&isFinite(r.gps.lng)?r.gps:null,addr=(r.address||'').trim();
@@ -827,7 +871,7 @@ addEventListener('online',net);addEventListener('offline',net);
     for(const r of S)await store.put(r);try{localStorage.setItem('dd-seeded','1')}catch(e){}await load()}
   draft=blank();fillForm();route();
   if(!NATIVE)$('#verChk').hidden=true;
-  if(NATIVE){micSetup();nanoInit();syncCalls();window.__share();try{$('#verTxt').textContent='Versiya 1.0.'+Android.appVersion()+'.'}catch(e){}setTimeout(()=>checkUpd(false),2500)}
+  if(NATIVE){micSetup();nanoInit();syncCalls();window.__share();try{$('#verTxt').textContent='Versiya 1.0.'+Android.appVersion()+'.'}catch(e){}setTimeout(()=>checkUpd(false),2500);setTimeout(fillAddrs,4000)}
   else if(window.claude&&claude.use){
     claude.use('dictation').then(d=>{dict=d;micSetup()}).catch(()=>micSetup());
     claude.use('downloads').then(d=>{downloads=d}).catch(()=>{});
