@@ -259,6 +259,12 @@ class MainActivity : ComponentActivity() {
 
     /** Telegram va boshqa ilovalardan "Ulashish" orqali kelgan matn, rasm va audioni qabul qiladi. */
     private fun handleShare(i: Intent?) {
+        if (i != null && i.action == Intent.ACTION_VIEW && i.data?.scheme == "geo") {
+            val g = i.data.toString()
+            i.action = null
+            bridge.receiveShare(g, emptyList())
+            return
+        }
         if (i == null || (i.action != Intent.ACTION_SEND && i.action != Intent.ACTION_SEND_MULTIPLE)) return
         val text = listOfNotNull(
             i.getStringExtra(Intent.EXTRA_SUBJECT),
