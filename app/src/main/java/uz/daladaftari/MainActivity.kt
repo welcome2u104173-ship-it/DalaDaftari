@@ -24,6 +24,9 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -209,6 +212,7 @@ class MainActivity : ComponentActivity() {
         }
 
         bridge = Bridge(this)
+        pushShareShortcut()
         web.addJavascriptInterface(bridge, "Android")
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -229,6 +233,21 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         handleShare(intent)
         handleOpen(intent)
+    }
+
+    /** Ulashish oynasining yuqori qatorida "Dala daftari" chiqishi uchun (Sharing Shortcuts). */
+    private fun pushShareShortcut() {
+        try {
+            val sc = ShortcutInfoCompat.Builder(this, "dala_share")
+                .setShortLabel("Dala daftari")
+                .setLongLabel("Dala daftariga qo'shish")
+                .setLongLived(true)
+                .setIcon(IconCompat.createWithResource(this, R.mipmap.ic_launcher))
+                .setIntent(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_VIEW))
+                .setCategories(setOf("uz.daladaftari.category.SHARE"))
+                .build()
+            ShortcutManagerCompat.pushDynamicShortcut(this, sc)
+        } catch (_: Exception) {}
     }
 
     /** Bildirishnoma bosilganda — shu obyektni ochish. */
