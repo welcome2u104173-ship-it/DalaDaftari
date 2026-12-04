@@ -198,11 +198,20 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) web.loadUrl("https://$APP_HOST/assets/index.html")
         else web.restoreState(savedInstanceState)
         handleShare(intent)
+        handleOpen(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleShare(intent)
+        handleOpen(intent)
+    }
+
+    /** Bildirishnoma bosilganda — shu obyektni ochish. */
+    private fun handleOpen(i: Intent?) {
+        val id = i?.getStringExtra("openRec") ?: return
+        i.removeExtra("openRec")
+        bridge.openFromNotif(id)
     }
 
     /** Telegram va boshqa ilovalardan "Ulashish" orqali kelgan matn, rasm va audioni qabul qiladi. */
