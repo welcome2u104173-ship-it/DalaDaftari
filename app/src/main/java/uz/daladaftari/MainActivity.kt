@@ -60,6 +60,18 @@ class MainActivity : ComponentActivity() {
             geoPending?.let { (origin, cb) -> cb.invoke(origin, granted, false) }
             geoPending = null
         }
+    private var permCb: ((Boolean) -> Unit)? = null
+    private val multiPerm =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
+            permCb?.invoke(res.values.all { it })
+            permCb = null
+        }
+
+    fun askPerms(perms: Array<String>, cb: (Boolean) -> Unit) {
+        permCb = cb
+        multiPerm.launch(perms)
+    }
+
     val micPerm =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             bridge.onMicPermission(granted)
@@ -176,6 +188,32 @@ class MainActivity : ComponentActivity() {
 
         if (savedInstanceState == null) web.loadUrl("https://$APP_HOST/assets/index.html")
         else web.restoreState(savedInstanceState)
+        handleShare(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleShare(intent)
+    }
+
+    /** Telegram va boshqa ilovalardan "Ulashish" orqali kelgan matn, rasm va audioni qabul qiladi. */
+    private fun handleShare(i: Intent?) {
+        if (i == null || (i.action != Intent.ACTION_SEND && i.action != Intent.ACTION_SEND_MULTIPLE)) return
+        val text = listOfNotNull(
+            i.getStringExtra(Intent.EXTRA_SUBJECT),
+            i.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+        ).filter { it.isNotBlank() }.joinToString("\n")
+        val uris = ArrayList<Uri>()
+        if (i.action == Intent.ACTION_SEND) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)?.let { uris += it }
+        else i.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)?.let { uris += it }
+        i.action = null
+        bridge.receiveShare(text, uris)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Ilovaga qaytilganda (masalan, qo'ng'iroqdan keyin) yangi suhbatlarni biriktirish
+        if (::web.isInitialized) web.evaluateJavascript("window.onAppResume&&window.onAppResume()", null)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
