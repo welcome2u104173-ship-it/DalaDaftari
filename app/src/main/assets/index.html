@@ -139,8 +139,9 @@ label.f .in{margin-top:4px}
       <label class="f">Obyekt turi<select class="in" id="f-type"></select></label>
       <label class="f">Holati<select class="in" id="f-state"></select></label>
       <label class="f">Mas'ul shaxs<input class="in" id="f-person" placeholder="F.I.Sh."></label>
-      <label class="f">Telefon<input class="in" id="f-phone" type="tel" inputmode="tel" placeholder="+998 __ ___ __ __"></label>
+      <label class="f">Buyurtmachi telefoni<input class="in" id="f-phone" type="tel" inputmode="tel" placeholder="+998 __ ___ __ __ (bir nechta — vergul bilan)"></label>
     </div>
+    <label class="f">Buyurtmachi Telegrami<input class="in" id="f-tg" placeholder="@username yoki +998 raqam"></label>
     <label class="f">Manzil<input class="in" id="f-address" placeholder="Viloyat, tuman, ko'cha"></label>
   </div>
 
@@ -255,6 +256,11 @@ th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .navbtn{width:100%;margin:2px 0 6px;font-size:17px;min-height:52px}.navbtn svg{width:22px;height:22px}
 .navlinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.navlinks a{text-align:center;text-decoration:none;color:var(--ink);font-size:14px;font-weight:600;padding:10px 4px;border:1px solid var(--line);border-radius:10px}
+.call{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}.callh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.call .bar{margin:8px 0 0;gap:6px}.call .btn{min-height:40px;padding:6px 10px;font-size:14px}
+.tr{white-space:pre-wrap;font-size:14.5px;background:var(--paper);border-radius:10px;padding:10px;margin-top:8px;max-height:320px;overflow:auto}
+.msg{border-left:3px solid var(--sup);padding:6px 10px;margin:8px 0;background:var(--paper);border-radius:0 10px 10px 0;font-size:14.5px;white-space:pre-wrap}.msg small{display:block;color:var(--mute);font-size:12px;margin-bottom:2px}
+.call audio{width:100%;margin-top:8px}
+.picklist{display:grid;gap:6px;margin:12px 0}.picklist button{text-align:left;justify-content:flex-start}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw}
 .toast.on{opacity:1}
 </style>
@@ -304,7 +310,7 @@ function check(r,all){const out=[];const add=(sev,msg)=>out.push({sev,msg,id:r.i
   if(!r.photos?.length)add('w','Rasm qo\'shilmagan');
   if(!r.address?.trim())add('i','Manzil ko\'rsatilmagan');
   if(!r.notes?.trim())add('i','Izoh yozilmagan');
-  if(r.phone&&!/^\+?998\d{9}$/.test(r.phone.replace(/[\s()-]/g,'')))add('w','Telefon raqami formati noto\'g\'ri: '+r.phone);
+  (r.phone||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean).forEach(ph=>{if(!/^\+?998\d{9}$/.test(ph.replace(/[\s()-]/g,'')))add('w','Telefon raqami formati noto\'g\'ri: '+ph)});
   (r.measures||[]).forEach((m,i)=>{const n=m.n||('#'+(i+1));const vals=[['uzunlik',m.l],['en',m.w],['balandlik',m.h],['soni',m.q]];
     vals.forEach(([k,v])=>{if(v!==''&&v!=null&&isNaN(+v))add('b',n+': '+k+' raqam emas ("'+v+'")');else if(+v<0)add('b',n+': '+k+' manfiy');});
     if(!(+m.l)&&!(+m.w)&&!(+m.h)&&!(+m.q))add('w',n+': o\'lchov qiymatlari bo\'sh');
@@ -328,7 +334,7 @@ function renderList(){
   $('#list').innerHTML=L.length?L.map(r=>{const iss=check(r,recs),nb=iss.filter(i=>i.sev==='b').length,nw=iss.filter(i=>i.sev==='w').length,t=totStr(totals(r.measures||[]));
     return `<button class="card" data-id="${esc(r.id)}">${r.photos?.[0]?`<img class="thumb" src="${esc(r.photos[0])}" alt="">`:`<span class="thumb"><svg><use href="#i-cam"/></svg></span>`}
     <span><h3>${esc(r.title||'Nomsiz')}</h3><span class="meta">${esc(r.type)} · ${esc(r.state)} · ${esc(fdate(r.createdAt))}</span>
-    <span class="tags">${r.sample?'<span class="tag s">Namuna</span>':''}${r.gps?'<span class="tag">GPS</span>':''}${r.photos?.length?`<span class="tag">${r.photos.length} rasm</span>`:''}${t?`<span class="tag">${esc(t)}</span>`:''}${nb?`<span class="tag b">${nb} xato</span>`:''}${nw?`<span class="tag w">${nw} ogohl.</span>`:''}</span></span></button>`}).join('')
+    <span class="tags">${r.sample?'<span class="tag s">Namuna</span>':''}${r.gps?'<span class="tag">GPS</span>':''}${r.photos?.length?`<span class="tag">${r.photos.length} rasm</span>`:''}${r.calls?.length?`<span class="tag">📞 ${r.calls.length}</span>`:''}${(r.msgs?.length||r.audios?.length)?`<span class="tag">✈ ${(r.msgs?.length||0)+(r.audios?.length||0)}</span>`:''}${t?`<span class="tag">${esc(t)}</span>`:''}${nb?`<span class="tag b">${nb} xato</span>`:''}${nw?`<span class="tag w">${nw} ogohl.</span>`:''}</span></span></button>`}).join('')
     :`<div class="empty">${recs.length?'Hech narsa topilmadi.':'Hali yozuv yo\'q. Pastdagi "Yangi" tugmasini bosing.'}</div>`;
 }
 $('#q').addEventListener('input',renderList);
@@ -348,6 +354,8 @@ function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=chec
   ${(r.gps||r.address?.trim())?`<button class="btn sup navbtn" data-a="nav"><svg><use href="#i-nav"/></svg>Yo'l ko'rsatish</button><div class="navlinks" id="navLinks" hidden></div>`:''}
   ${ms.length?`<table><thead><tr><th>Element</th><th class="n">U×E×B</th><th class="n">Soni</th><th class="n">Natija</th></tr></thead><tbody>${ms.map(m=>{const c=calc(m);return`<tr><td>${esc(m.n||'—')}</td><td class="n">${esc([m.l,m.w,m.h].filter(x=>x!==''&&x!=null).join('×')||'—')}</td><td class="n">${esc(m.q||1)}</td><td class="n">${c.u?fmt(c.v)+' '+c.u:'—'}</td></tr>`}).join('')}</tbody></table><p class="meta">Jami: ${esc(totStr(totals(ms))||'—')}</p>`:''}
   ${r.photos?.length?`<div class="ph">${r.photos.map(p=>`<div><img src="${esc(p)}" alt="Obyekt rasmi"></div>`).join('')}</div>`:''}
+  ${callsHtml(r)}
+  ${tgHtml(r)}
   ${r.notes?`<h3 class="h3s">Izoh</h3><p style="white-space:pre-wrap">${esc(r.notes)}</p>`:''}
   <h3 class="h3s">Tekshiruv</h3>${iss.length?iss.map(i=>`<div class="issue"><span class="sev ${i.sev}">${sevTxt[i.sev]}</span><span>${esc(i.msg)}</span></div>`).join(''):'<p class="meta">Muammo topilmadi ✓</p>'}
   <div id="recAi">${r.ai?`<h3 class="h3s">AI xulosa</h3><div style="white-space:pre-wrap">${esc(r.ai)}</div>`:''}</div>
@@ -359,15 +367,30 @@ function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=chec
     if(a==='del'){const b=e.target.closest('[data-a]');if(b.dataset.sure){await store.del(r.id);await load();sheet.classList.remove('on');renderAll();toast('O\'chirildi')}else{b.dataset.sure=1;b.textContent='Rostdan o\'chirilsinmi? Yana bosing'}}
     if(a==='ai')aiOne(r,e.target.closest('[data-a]'));
     if(a==='nav')navTo(r);
-    if(a==='share')shareAi([r])};
+    if(a==='share')shareAi([r]);
+    const ci=+(e.target.closest('[data-a]').dataset.i||0),c=(r.calls||[])[ci];
+    if(a==='dial'){const ph=phones(r)[0];if(NATIVE)Android.dial(ph);else location.href='tel:'+ph.replace(/[^\d+]/g,'')}
+    if(a==='sync'){const n=await syncCalls(true);toast(n?'Yangi qo\'ng\'iroqlar biriktirildi':'Yangi qo\'ng\'iroq yo\'q');openRec(r.id)}
+    if(a==='perm'){const ok=await nCall('askCallPerms',[]);if(ok==='1'){await syncCalls(true);openRec(r.id)}else{permHelp=true;openRec(r.id)}}
+    if(a==='appset')Android.openAppSettings();
+    if(a==='play'&&c)Android.playRec(String(c.recId));
+    if(a==='tr'&&c){Android.shareRecToAi(String(c.recId),c.recName||'suhbat.m4a',trPrompt(r,c));toast('Gemini\'ni tanlang. Javob tayyor bo\'lgach, uni nusxalab «Matnni qo\'yish»ni bosing')}
+    if(a==='paste'&&c){const t=(NATIVE?Android.readClipboard():await navigator.clipboard.readText().catch(()=>'')).trim();if(!t){toast('Xotira bo\'sh — avval AI javobini nusxalang');return}c.text=t;await store.put(r);toast('Suhbat matni saqlandi');openRec(r.id)}
+    if(a==='deltr'&&c){c.text='';await store.put(r);openRec(r.id)}
+    const au=(r.audios||[])[ci];
+    if(a==='tgpaste'){const t=(NATIVE?Android.readClipboard():await navigator.clipboard.readText().catch(()=>'')).trim();if(!t){toast('Avval Telegram\'da xabarlarni nusxalang');return}(r.msgs=r.msgs||[]).push({date:Date.now(),src:'Telegram',text:t});r.updatedAt=Date.now();await store.put(r);toast('Yozishma qo\'shildi');openRec(r.id)}
+    if(a==='msgdel'){r.msgs.splice(ci,1);await store.put(r);openRec(r.id)}
+    if(a==='autr'&&au){if(NATIVE)Android.shareDataToAi(au.data,au.name||'ovozli_xabar.ogg',trPrompt(r,{date:au.date||Date.now()}));toast('Gemini\'ni tanlang. Javobni nusxalab «Matnni qo\'yish»ni bosing')}
+    if(a==='aupaste'&&au){const t=(NATIVE?Android.readClipboard():await navigator.clipboard.readText().catch(()=>'')).trim();if(!t){toast('Xotira bo\'sh');return}au.text=t;await store.put(r);openRec(r.id)}
+    if(a==='audel'&&au){r.audios.splice(ci,1);await store.put(r);openRec(r.id)}};
 }
 
 /* ---------- form ---------- */
 let draft=null,editing=false;
-const blank=()=>({id:uid(),title:'',type:TYPES[0],state:STATES[0],person:'',phone:'',address:'',notes:'',gps:null,measures:[{n:'',l:'',w:'',h:'',q:''}],photos:[]});
+const blank=()=>({id:uid(),title:'',type:TYPES[0],state:STATES[0],person:'',phone:'',tg:'',address:'',notes:'',gps:null,measures:[{n:'',l:'',w:'',h:'',q:''}],photos:[]});
 $('#f-type').innerHTML=TYPES.map(t=>`<option>${esc(t)}</option>`).join('');
 $('#f-state').innerHTML=STATES.map(t=>`<option>${esc(t)}</option>`).join('');
-const F=['title','type','state','person','phone','address','notes'];
+const F=['title','type','state','person','phone','tg','address','notes'];
 function fillForm(){F.forEach(k=>$('#f-'+k).value=draft[k]||'');$('#f-lat').value=draft.gps?.lat??'';$('#f-lng').value=draft.gps?.lng??'';
   $('#formTitle').textContent=editing?'Yozuvni tahrirlash':'Yangi yozuv';showGps();renderMeasures();renderPhotos()}
 F.forEach(k=>$('#f-'+k).addEventListener('input',e=>draft[k]=e.target.value));
@@ -480,7 +503,7 @@ const aiReady=()=>NATIVE?nano==='available':!!sample;
 const nbWait={};
 window.__nb=(id,ev,data)=>{const w=nbWait[id];if(!w)return;if(ev==='progress'){w.onp&&w.onp(+data||0);return}delete nbWait[id];ev==='done'?w.res(data):w.rej(new Error(data||'xato'))};
 const nCall=(fn,args,onp)=>new Promise((res,rej)=>{const id=uid();nbWait[id]={res,rej,onp};curJob=id;try{Android[fn](id,...args)}catch(e){delete nbWait[id];rej(e)}});
-const brief=r=>({id:r.id,nomi:r.title,turi:r.type,holati:r.state,masul:r.person,telefon:r.phone,manzil:r.address,gps:r.gps?{lat:r.gps.lat,lng:r.gps.lng,aniqlik_m:r.gps.acc}:null,sana:fdate(r.createdAt),olchovlar:(r.measures||[]).map(m=>({element:m.n,uzunlik:m.l,en:m.w,balandlik:m.h,soni:m.q,natija:(c=>c.u?fmt(c.v)+' '+c.u:'')(calc(m))})),rasmlar_soni:r.photos?.length||0,izoh:r.notes,avtomatik_topilmalar:check(r,recs).map(i=>sevTxt[i.sev]+': '+i.msg)});
+const brief=r=>({id:r.id,nomi:r.title,turi:r.type,holati:r.state,masul:r.person,telefon:r.phone,manzil:r.address,gps:r.gps?{lat:r.gps.lat,lng:r.gps.lng,aniqlik_m:r.gps.acc}:null,sana:fdate(r.createdAt),olchovlar:(r.measures||[]).map(m=>({element:m.n,uzunlik:m.l,en:m.w,balandlik:m.h,soni:m.q,natija:(c=>c.u?fmt(c.v)+' '+c.u:'')(calc(m))})),rasmlar_soni:r.photos?.length||0,izoh:r.notes,yozishmalar:[...(r.msgs||[]).map(m=>m.text),...(r.audios||[]).map(a=>a.text),...(r.calls||[]).map(c=>c.text)].filter(Boolean).join(' | ').slice(0,700),avtomatik_topilmalar:check(r,recs).map(i=>sevTxt[i.sev]+': '+i.msg)});
 const toBlob=d=>{const[h,b]=d.split(',');const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:h.slice(5).split(';')[0]})};
 const ROLE='Siz tajribali qurilish muhandisi va texnik nazorat mutaxassisisiz. Dala daftaridagi obyekt yozuvlarini tekshirasiz. Faqat o\'zbek tilida (lotin yozuvi), aniq va amaliy yozing.';
 const parseJ=t=>{t=String(t||'').replace(/```(json)?/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('json');return JSON.parse(t.slice(a,b+1))};
@@ -575,6 +598,67 @@ function localSummary(){const all=recs.flatMap(r=>check(r,recs));const nb=all.fi
   const av=recs.filter(r=>r.state==='Avariya holati').map(r=>r.title),tm=recs.filter(r=>r.state==='Ta\'mirlash kerak').map(r=>r.title);
   return`${NATIVE?'Mahalliy xulosa (telefon AI\'si hali tayyor emas):':'Mahalliy xulosa (AI ulanmagan):'}\n• ${recs.length} ta yozuv, ${nb} ta xato, ${nw} ta ogohlantirish.\n${av.length?'• Birinchi navbatda avariya holatidagi obyektlar: '+av.join(', ')+'.\n':''}${tm.length?'• Ta\'mirlash kerak: '+tm.join(', ')+'.\n':''}${recs.some(r=>!r.gps)?'• GPSsiz yozuvlarga joylashuv qo\'shing.\n':''}${recs.some(r=>!r.photos?.length)?'• Rasmsiz yozuvlarga kamida 1–2 ta rasm qo\'shing.\n':''}${nb?'• Yuqoridagi "Xato" belgili yozuvlarni tuzating.':''}`}
 
+/* ---------- buyurtmachi bilan qo'ng'iroqlar ---------- */
+let permHelp=false;
+const phones=r=>(r.phone||'').split(/[,;]/).map(x=>x.trim()).filter(x=>x.replace(/\D/g,'').length>=7);
+const dur=s=>{s=+s||0;return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const ctype={in:'↙ Kiruvchi',out:'↗ Chiquvchi',missed:'✕ Javobsiz',other:'Qo\'ng\'iroq'};
+function callsHtml(r){const ph=phones(r);if(!ph.length)return'';const C=r.calls||[];
+  const perm=NATIVE&&!Android.hasCallPerms();
+  return`<h3 class="h3s">Buyurtmachi bilan suhbatlar</h3>
+  <div class="bar"><button class="btn sup" data-a="dial">📞 Qo'ng'iroq qilish</button>${NATIVE&&!perm?'<button class="btn" data-a="sync">Yangilash</button>':''}</div>
+  ${perm?`<p class="note">Suhbatlarni avtomatik biriktirish uchun <button class="lnk" data-a="perm">qo'ng'iroqlar jurnaliga ruxsat bering</button>.</p>`:''}
+  ${perm&&permHelp?`<p class="note">Ruxsat oynasi chiqmadimi? Android 16 Play Market'dan olinmagan ilovalarga bu ruxsatni cheklaydi: <button class="lnk" data-a="appset">ilova sozlamalarini oching</button> → yuqoridagi ⋮ → «Cheklangan sozlamalarga ruxsat berish», so'ng Ruxsatlar → «Qo'ng'iroqlar jurnali» va «Musiqa va audio» ni yoqing.</p>`:''}
+  ${C.length?C.map((c,i)=>`<div class="call"><div class="callh"><b>${ctype[c.type]||'Qo\'ng\'iroq'}</b><span class="meta">${esc(fdate(c.date))} · ${dur(c.dur)}</span></div>
+    ${c.recId?`<div class="bar"><button class="btn" data-a="play" data-i="${i}">▶ Tinglash</button><button class="btn" data-a="tr" data-i="${i}">Matnga aylantirish (AI)</button><button class="btn" data-a="paste" data-i="${i}">Matnni qo'yish</button></div>`:(c.dur>0?'<p class="note">Audio topilmadi — Samsung Phone\'da shu raqam uchun avto yozish yoqilganini tekshiring.</p>':'')}
+    ${c.text?`<div class="tr">${esc(c.text)}</div><button class="lnk" data-a="deltr" data-i="${i}" style="font-size:13px">matnni o'chirish</button>`:''}</div>`).join(''):`<p class="meta">${perm?'':'Bu raqam bilan hali qo\'ng\'iroq topilmadi.'}</p>`}`}
+const trPrompt=(r,c)=>`Ilova qilingan audio — men (qurilish muhandisi) va buyurtmachi o'rtasidagi telefon suhbati. Obyekt: ${r.title||''}${r.address?', '+r.address:''}. Sana: ${fdate(c.date)}.
+1) Suhbatni o'zbek tilida so'zma-so'z matnga aylantiring. Gapiruvchilarni «Men:» va «Buyurtmachi:» deb belgilang. Rus tilida aytilgan joylarni ham o'zbekchaga o'giring.
+2) So'ng «XULOSA» sarlavhasi ostida qisqa yozing: kelishilgan ishlar, hajmlar va o'lchovlar, muddatlar, narx va to'lov, keyingi qadamlar.`;
+let syncing=false;
+async function syncCalls(force){if(!NATIVE||syncing)return 0;try{if(!Android.hasCallPerms())return 0}catch(e){return 0}
+  syncing=true;let n=0;
+  try{for(const r of recs){const ph=phones(r);if(!ph.length)continue;
+    let L;try{L=JSON.parse(Android.callsFor(JSON.stringify(ph),String((r.createdAt||Date.now())-30*864e5)))}catch(e){continue}
+    const old=new Map((r.calls||[]).map(c=>[c.id,c]));let ch=false;
+    const calls=L.map(c=>{const id=c.date+'_'+c.tail,o=old.get(id);if(!o||(!o.recId&&c.recId))ch=true;return{...c,id,text:o?.text||''}});
+    (r.calls||[]).forEach(o=>{if(!calls.some(c=>c.id===o.id))calls.push(o)});
+    if(ch){calls.sort((a,b)=>b.date-a.date);r.calls=calls;await store.put(r);n++}}}
+  finally{syncing=false}
+  if(n){renderList();if($('#v-tahlil').classList.contains('on'))renderStats()}return n}
+window.onAppResume=()=>{syncCalls();if(window.__share)window.__share()};
+
+/* ---------- Telegram va ulashilgan ma'lumotlar ---------- */
+function tgLink(v){v=(v||'').trim();if(!v)return'';if(/^https?:\/\//.test(v))return v.startsWith('https://')?v:'';const d=v.replace(/[^\d+]/g,'');
+  if(/^\+?\d{9,15}$/.test(d)&&!/[a-z]/i.test(v))return'https://t.me/+'+d.replace(/^\+/,'');return'https://t.me/'+encodeURIComponent(v.replace(/^@/,''))}
+function tgHtml(r){const M=r.msgs||[],A=r.audios||[],l=tgLink(r.tg);
+  if(!l&&!M.length&&!A.length&&!NATIVE)return'';
+  return`<h3 class="h3s">Telegram va yozishmalar</h3>
+  <div class="bar">${l?`<a class="btn sup" href="${esc(l)}" target="_blank" rel="noopener">✈ Telegram'da yozish</a>`:''}<button class="btn" data-a="tgpaste">Telegram'dan matn qo'yish</button></div>
+  <p class="note">Rasm yoki ovozli xabar: Telegram'da faylni oching → ⋮ → Ulashish → «Dala daftari». Matn: xabarlarni belgilab «Nusxalash», so'ng yuqoridagi tugma.</p>
+  ${A.map((au,i)=>`<div class="call"><div class="callh"><b>🎤 ${esc(au.name||'Ovozli xabar')}</b><span class="meta">${esc(fdate(au.date||r.updatedAt||r.createdAt))}</span></div>
+    <audio controls preload="none" src="${esc(au.data)}"></audio>
+    <div class="bar">${NATIVE?`<button class="btn" data-a="autr" data-i="${i}">Matnga aylantirish (AI)</button>`:''}<button class="btn" data-a="aupaste" data-i="${i}">Matnni qo'yish</button><button class="btn ghost" data-a="audel" data-i="${i}">O'chirish</button></div>
+    ${au.text?`<div class="tr">${esc(au.text)}</div>`:''}</div>`).join('')}
+  ${M.map((m,i)=>`<div class="msg"><small>${esc(m.src||'')} · ${esc(fdate(m.date))} <button class="lnk" data-a="msgdel" data-i="${i}" style="font-size:12px">o'chirish</button></small>${esc(m.text)}</div>`).join('')}`}
+function showShared(p){const n=(p.images||[]).length,au=(p.audios||[]).length,t=(p.text||'').trim();
+  const parts=[t?'matn':'',n?n+' ta rasm':'',au?au+' ta audio':''].filter(Boolean).join(', ')||'ma\'lumot';
+  $('#sheetBody').innerHTML=`<div class="bar" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><h2 style="flex:1">Qaysi obyektga qo'shay?</h2><button class="btn ghost" data-x="close" aria-label="Yopish">✕</button></div>
+  <p class="meta">Kelgan: ${esc(parts)}${p.skipped?` (${p.skipped} ta fayl turi qo'llab-quvvatlanmaydi)`:''}</p>
+  ${t?`<div class="msg">${esc(t.slice(0,400))}${t.length>400?'…':''}</div>`:''}
+  <div class="picklist">${recs.map(r=>`<button class="btn" data-pick="${esc(r.id)}">${esc(r.title||'Nomsiz')} <span class="meta">· ${esc(r.type)}</span></button>`).join('')}
+  <button class="btn pri" data-pick="__new">+ Yangi obyekt yaratish</button></div>`;
+  sheet.classList.add('on');
+  $('#sheetBody').onclick=async e=>{if(e.target.closest('[data-x]')){sheet.classList.remove('on');return}const b=e.target.closest('[data-pick]');if(!b)return;
+    let r=b.dataset.pick==='__new'?null:recs.find(x=>x.id===b.dataset.pick);
+    if(!r){r=blank();r.title='Yangi obyekt (Telegram)';r.measures=[];r.createdAt=Date.now()}
+    const now=Date.now();
+    if(t)(r.msgs=r.msgs||[]).push({date:now,src:'Ulashilgan',text:t});
+    (r.photos=r.photos||[]).push(...(p.images||[]));
+    (r.audios=r.audios||[]).push(...(p.audios||[]).map(a=>({...a,date:now,text:''})));
+    r.updatedAt=now;await store.put(r);await load();renderAll();toast('Qo\'shildi: '+(r.title||''));openRec(r.id)}}
+window.__share=()=>{try{const s=Android.takeShared();if(s)showShared(JSON.parse(s))}catch(e){}};
+
 /* ---------- boshqa AI ilovalariga yuborish ---------- */
 function recText(r){const ms=(r.measures||[]).map(m=>{const c=calc(m);return`- ${m.n||'Element'}: ${[m.l,m.w,m.h].filter(x=>x!==''&&x!=null).join(' × ')||'—'} m, soni ${m.q||1}${c.u?' → '+fmt(c.v)+' '+c.u:''}`}).join('\n');
   const iss=check(r,recs).map(i=>`- ${sevTxt[i.sev]}: ${i.msg}`).join('\n');
@@ -590,7 +674,7 @@ Jami: ${totStr(totals(r.measures||[]))||'—'}
 Izoh: ${r.notes||'—'}
 Rasmlar: ${r.photos?.length||0} ta
 Avtomatik tekshiruv topilmalari:
-${iss||'—'}`}
+${iss||'—'}${(r.msgs||[]).length?'\nYozishmalar (Telegram):\n'+r.msgs.map(m=>`[${fdate(m.date)}] ${m.text}`).join('\n'):''}${(r.audios||[]).some(a=>a.text)?'\nOvozli xabarlar matni:\n'+r.audios.filter(a=>a.text).map(a=>a.text).join('\n\n'):''}${(r.calls||[]).some(c=>c.text)?'\nBuyurtmachi bilan suhbatlar:\n'+r.calls.filter(c=>c.text).map(c=>`[${fdate(c.date)}]\n${c.text}`).join('\n\n'):''}`}
 const aiAsk=(many,img)=>`Siz tajribali qurilish muhandisi va texnik nazorat mutaxassisisiz. Quyidagi ${many?'dala yozuvlarini':'dala yozuvini'}${img?' va ilova qilingan rasmlarni':''} tekshiring:
 1) Xatolar va shubhali ma'lumotlar (o'lchov birliklari adashishi, imkonsiz qiymatlar, qarama-qarshiliklar, yetishmayotgan ma'lumot).
 2) ${many?'Har bir obyekt':'Obyekt'} holati bahosi va xavf darajasi (past / o'rta / yuqori).
@@ -632,7 +716,7 @@ addEventListener('online',net);addEventListener('offline',net);
       {id:'namuna2',sample:true,title:'Navoiy ko\'chasi piyodalar ko\'prigi',type:'Ko\'prik',state:'Avariya holati',person:'',phone:'99890',address:'',gps:{lat:69.2401,lng:41.3259,acc:120,t:now},measures:[{n:'Oraliq',l:'24',w:'3.5',h:'',q:''},{n:'Tayanch ustun',l:'0.6',w:'0.6',h:'550',q:'4'}],photos:[],notes:'Ustunlardan birida diagonal yoriq, armatura ko\'rinib qolgan.',createdAt:now-86400000}];
     for(const r of S)await store.put(r);try{localStorage.setItem('dd-seeded','1')}catch(e){}await load()}
   draft=blank();fillForm();route();
-  if(NATIVE){micSetup();nanoInit()}
+  if(NATIVE){micSetup();nanoInit();syncCalls();window.__share()}
   else if(window.claude&&claude.use){
     claude.use('dictation').then(d=>{dict=d;micSetup()}).catch(()=>micSetup());
     claude.use('downloads').then(d=>{downloads=d}).catch(()=>{});
