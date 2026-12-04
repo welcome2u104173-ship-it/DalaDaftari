@@ -35,6 +35,7 @@ button{cursor:pointer}
 <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.5" d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-ai" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></symbol>
 <symbol id="i-nav" viewBox="0 0 24 24"><path fill="currentColor" d="M21 3L3 10.5l7.2 2.3L12.5 20z"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></symbol>
 <symbol id="i-ruler" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/></symbol>
 </svg>
 
@@ -176,6 +177,13 @@ label.f .in{margin-top:4px}
       <label class="btn">Galereyadan<input type="file" id="galIn" accept="image/*" multiple hidden></label>
     </div>
     <div class="ph" id="photos"></div>
+    <p class="note">Rasm ustiga belgi qo'yish uchun rasmni bosing.</p>
+  </div>
+
+  <div class="sec">
+    <h3><svg><use href="#i-pen"/></svg>Eskizlar (S Pen)</h3>
+    <div class="bar"><button class="btn sup" id="skNew"><svg><use href="#i-pen"/></svg>Yangi eskiz chizish</button></div>
+    <div class="ph" id="sketches"></div>
   </div>
 
   <div class="sec">
@@ -274,6 +282,34 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 </nav>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div class="toast" id="toast" role="status"></div>
+<style>
+.skw{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column}
+.skbar{display:flex;flex-wrap:wrap;gap:8px 6px;align-items:center;padding:8px;border-bottom:1px solid var(--line)}
+#skColors{flex:none}
+.skb{flex:none;min-width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:15px;font-weight:600;padding:0 8px;display:grid;place-items:center}
+.skb.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.skb i{display:block;border-radius:50%;background:currentColor}
+.sw{flex:none;width:32px;height:32px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--line);padding:0}
+.sw.on{box-shadow:0 0 0 3px var(--acc)}
+.skgap{flex:1;min-width:4px}
+.skc{position:relative;flex:1;background:#fff;touch-action:none;overflow:hidden}
+.skc canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.skhint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:12px;color:#5a6670;background:rgba(255,255,255,.85);padding:4px 10px;border-radius:99px;pointer-events:none}
+</style>
+<div class="skw" id="skw" hidden>
+  <div class="skbar">
+    <button class="skb" id="skCancel" aria-label="Bekor qilish">✕</button>
+    <span id="skColors" style="display:flex;gap:6px"></span>
+    <button class="skb" id="skWidth" aria-label="Qalinlik"><i></i></button>
+    <button class="skb" id="skErase">O'chirg'ich</button>
+    <button class="skb" id="skUndo" aria-label="Ortga">↶</button>
+    <button class="skb" id="skGrid">Katak</button>
+    <button class="skb" id="skClear">Tozalash</button>
+    <span class="skgap"></span>
+    <button class="btn pri" id="skSave">Saqlash</button>
+  </div>
+  <div class="skc" id="skc"><canvas id="skBg"></canvas><canvas id="skInk"></canvas><span class="skhint" id="skHint">S Pen yoki barmoq bilan chizing · S Pen tugmasi — o'chirg'ich</span></div>
+</div>
 
 <script>
 {
@@ -335,9 +371,9 @@ function renderList(){
   const q=$('#q').value.trim().toLowerCase();
   const L=recs.filter(r=>(filt==='Hammasi'||r.type===filt||(filt==='Xatolik bor'&&check(r,recs).some(i=>i.sev==='b')))&&(!q||[r.title,r.address,r.notes,r.person].join(' ').toLowerCase().includes(q)));
   $('#list').innerHTML=L.length?L.map(r=>{const iss=check(r,recs),nb=iss.filter(i=>i.sev==='b').length,nw=iss.filter(i=>i.sev==='w').length,t=totStr(totals(r.measures||[]));
-    return `<button class="card" data-id="${esc(r.id)}">${r.photos?.[0]?`<img class="thumb" src="${esc(r.photos[0])}" alt="">`:`<span class="thumb"><svg><use href="#i-cam"/></svg></span>`}
+    return `<button class="card" data-id="${esc(r.id)}">${(r.photos?.[0]||r.sketches?.[0]?.img)?`<img class="thumb" src="${esc(r.photos?.[0]||r.sketches[0].img)}" alt="">`:`<span class="thumb"><svg><use href="#i-cam"/></svg></span>`}
     <span><h3>${esc(r.title||'Nomsiz')}</h3><span class="meta">${esc(r.type)} · ${esc(r.state)} · ${esc(fdate(r.createdAt))}</span>
-    <span class="tags">${r.sample?'<span class="tag s">Namuna</span>':''}${r.gps?'<span class="tag">GPS</span>':''}${r.photos?.length?`<span class="tag">${r.photos.length} rasm</span>`:''}${r.calls?.length?`<span class="tag">📞 ${r.calls.length}</span>`:''}${(r.msgs?.length||r.audios?.length)?`<span class="tag">✈ ${(r.msgs?.length||0)+(r.audios?.length||0)}</span>`:''}${t?`<span class="tag">${esc(t)}</span>`:''}${nb?`<span class="tag b">${nb} xato</span>`:''}${nw?`<span class="tag w">${nw} ogohl.</span>`:''}</span></span></button>`}).join('')
+    <span class="tags">${r.sample?'<span class="tag s">Namuna</span>':''}${r.gps?'<span class="tag">GPS</span>':''}${r.photos?.length?`<span class="tag">${r.photos.length} rasm</span>`:''}${r.sketches?.length?`<span class="tag">✏ ${r.sketches.length}</span>`:''}${r.calls?.length?`<span class="tag">📞 ${r.calls.length}</span>`:''}${(r.msgs?.length||r.audios?.length)?`<span class="tag">✈ ${(r.msgs?.length||0)+(r.audios?.length||0)}</span>`:''}${t?`<span class="tag">${esc(t)}</span>`:''}${nb?`<span class="tag b">${nb} xato</span>`:''}${nw?`<span class="tag w">${nw} ogohl.</span>`:''}</span></span></button>`}).join('')
     :`<div class="empty">${recs.length?'Hech narsa topilmadi.':'Hali yozuv yo\'q. Pastdagi "Yangi" tugmasini bosing.'}</div>`;
 }
 $('#q').addEventListener('input',renderList);
@@ -356,7 +392,9 @@ function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=chec
   <dt>Sana</dt><dd>${esc(fdate(r.createdAt))}</dd></dl>
   ${(r.gps||r.address?.trim())?`<button class="btn sup navbtn" data-a="nav"><svg><use href="#i-nav"/></svg>Yo'l ko'rsatish</button><div class="navlinks" id="navLinks" hidden></div>`:''}
   ${ms.length?`<table><thead><tr><th>Element</th><th class="n">U×E×B</th><th class="n">Soni</th><th class="n">Natija</th></tr></thead><tbody>${ms.map(m=>{const c=calc(m);return`<tr><td>${esc(m.n||'—')}</td><td class="n">${esc([m.l,m.w,m.h].filter(x=>x!==''&&x!=null).join('×')||'—')}</td><td class="n">${esc(m.q||1)}</td><td class="n">${c.u?fmt(c.v)+' '+c.u:'—'}</td></tr>`}).join('')}</tbody></table><p class="meta">Jami: ${esc(totStr(totals(ms))||'—')}</p>`:''}
-  ${r.photos?.length?`<div class="ph">${r.photos.map(p=>`<div><img src="${esc(p)}" alt="Obyekt rasmi"></div>`).join('')}</div>`:''}
+  ${r.photos?.length?`<div class="ph">${r.photos.map((p,i)=>`<div><img src="${esc(p)}" alt="Obyekt rasmi" data-a="skphoto" data-i="${i}"></div>`).join('')}</div>`:''}
+  ${(r.sketches||[]).length?`<h3 class="h3s">Eskizlar</h3><div class="ph">${r.sketches.map((k,i)=>`<div><img src="${esc(k.img)}" alt="Eskiz ${i+1}" data-a="skedit" data-i="${i}"></div>`).join('')}</div>`:''}
+  <div class="bar" style="margin-top:10px"><button class="btn" data-a="sknew"><svg><use href="#i-pen"/></svg>Eskiz chizish (S Pen)</button></div>
   ${callsHtml(r)}
   ${tgHtml(r)}
   ${r.notes?`<h3 class="h3s">Izoh</h3><p style="white-space:pre-wrap">${esc(r.notes)}</p>`:''}
@@ -385,17 +423,21 @@ function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=chec
     if(a==='msgdel'){r.msgs.splice(ci,1);await store.put(r);openRec(r.id)}
     if(a==='autr'&&au){if(NATIVE)Android.shareDataToAi(au.data,au.name||'ovozli_xabar.ogg',trPrompt(r,{date:au.date||Date.now()}));toast('Gemini\'ni tanlang. Javobni nusxalab «Matnni qo\'yish»ni bosing')}
     if(a==='aupaste'&&au){const t=(NATIVE?Android.readClipboard():await navigator.clipboard.readText().catch(()=>'')).trim();if(!t){toast('Xotira bo\'sh');return}au.text=t;await store.put(r);openRec(r.id)}
-    if(a==='audel'&&au){r.audios.splice(ci,1);await store.put(r);openRec(r.id)}};
+    if(a==='audel'&&au){r.audios.splice(ci,1);await store.put(r);openRec(r.id)}
+    const skSaveRec=async(k,i)=>{r.sketches=r.sketches||[];if(i==null)r.sketches.push(k);else r.sketches[i]=k;r.updatedAt=Date.now();await store.put(r);renderList();openRec(r.id);toast('Eskiz saqlandi')};
+    if(a==='sknew')openSketch({},k=>skSaveRec(k));
+    if(a==='skedit'&&r.sketches?.[ci])openSketch(r.sketches[ci],k=>skSaveRec(k,ci));
+    if(a==='skphoto'&&r.photos?.[ci])openSketch({bg:r.photos[ci]},k=>skSaveRec(k))};
 }
 
 /* ---------- form ---------- */
 let draft=null,editing=false;
-const blank=()=>({id:uid(),title:'',type:TYPES[0],state:STATES[0],person:'',phone:'',tg:'',address:'',notes:'',gps:null,measures:[{n:'',l:'',w:'',h:'',q:''}],photos:[]});
+const blank=()=>({id:uid(),title:'',type:TYPES[0],state:STATES[0],person:'',phone:'',tg:'',address:'',notes:'',gps:null,measures:[{n:'',l:'',w:'',h:'',q:''}],photos:[],sketches:[]});
 $('#f-type').innerHTML=TYPES.map(t=>`<option>${esc(t)}</option>`).join('');
 $('#f-state').innerHTML=STATES.map(t=>`<option>${esc(t)}</option>`).join('');
 const F=['title','type','state','person','phone','tg','address','notes'];
 function fillForm(){F.forEach(k=>$('#f-'+k).value=draft[k]||'');$('#f-lat').value=draft.gps?.lat??'';$('#f-lng').value=draft.gps?.lng??'';
-  $('#formTitle').textContent=editing?'Yozuvni tahrirlash':'Yangi yozuv';showGps();renderMeasures();renderPhotos()}
+  $('#formTitle').textContent=editing?'Yozuvni tahrirlash':'Yangi yozuv';showGps();renderMeasures();renderPhotos();renderSketches()}
 F.forEach(k=>$('#f-'+k).addEventListener('input',e=>draft[k]=e.target.value));
 function startEdit(r){draft=JSON.parse(JSON.stringify(r));editing=true;fillForm();location.hash='yangi';if(location.hash==='#yangi')route()}
 function showGps(){$('#gpsVal').textContent=draft.gps?`${fmt(draft.gps.lat)}, ${fmt(draft.gps.lng)}${draft.gps.acc?' (±'+Math.round(draft.gps.acc)+' m)':''}`:'Hali olinmagan'}
@@ -425,8 +467,13 @@ $('#addM').addEventListener('click',()=>{draft.measures.push({n:'',l:'',w:'',h:'
 function shrink(file){return new Promise(res=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,1280/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.8))};img.onerror=()=>{URL.revokeObjectURL(u);res(null)};img.src=u})}
 async function addPhotos(e){for(const f of e.target.files){const d=await shrink(f);if(d)draft.photos.push(d)}e.target.value='';renderPhotos()}
 $('#camIn').addEventListener('change',addPhotos);$('#galIn').addEventListener('change',addPhotos);
-function renderPhotos(){$('#photos').innerHTML=draft.photos.map((p,i)=>`<div><img src="${esc(p)}" alt="Rasm ${i+1}"><button data-pdel="${i}" aria-label="Rasmni o'chirish">×</button></div>`).join('')}
-$('#photos').addEventListener('click',e=>{const d=e.target.closest('[data-pdel]');if(d){draft.photos.splice(+d.dataset.pdel,1);renderPhotos()}});
+function renderPhotos(){$('#photos').innerHTML=draft.photos.map((p,i)=>`<div><img src="${esc(p)}" alt="Rasm ${i+1}" data-pi="${i}"><button data-pdel="${i}" aria-label="Rasmni o'chirish">×</button></div>`).join('')}
+$('#photos').addEventListener('click',e=>{const d=e.target.closest('[data-pdel]');if(d){draft.photos.splice(+d.dataset.pdel,1);renderPhotos();return}
+  const im=e.target.closest('[data-pi]');if(im)openSketch({bg:draft.photos[+im.dataset.pi]},k=>{(draft.sketches=draft.sketches||[]).push(k);renderSketches();toast('Belgilangan rasm eskizlarga qo\'shildi')})});
+function renderSketches(){$('#sketches').innerHTML=(draft.sketches||[]).map((k,i)=>`<div><img src="${esc(k.img)}" alt="Eskiz ${i+1}" data-sk="${i}"><button data-skdel="${i}" aria-label="Eskizni o'chirish">×</button></div>`).join('')}
+$('#skNew').addEventListener('click',()=>openSketch({},k=>{(draft.sketches=draft.sketches||[]).push(k);renderSketches()}));
+$('#sketches').addEventListener('click',e=>{const d=e.target.closest('[data-skdel]');if(d){draft.sketches.splice(+d.dataset.skdel,1);renderSketches();return}
+  const im=e.target.closest('[data-sk]');if(im){const i=+im.dataset.sk;openSketch(draft.sketches[i],k=>{draft.sketches[i]=k;renderSketches()})}});
 
 $('#saveBtn').addEventListener('click',async()=>{if(!draft.title.trim()){toast('Obyekt nomini kiriting');$('#f-title').focus();return}
   draft.measures=draft.measures.filter(m=>m.n||m.l||m.w||m.h||m.q);
@@ -506,7 +553,7 @@ const aiReady=()=>NATIVE?nano==='available':!!sample;
 const nbWait={};
 window.__nb=(id,ev,data)=>{const w=nbWait[id];if(!w)return;if(ev==='progress'){w.onp&&w.onp(+data||0);return}delete nbWait[id];ev==='done'?w.res(data):w.rej(new Error(data||'xato'))};
 const nCall=(fn,args,onp)=>new Promise((res,rej)=>{const id=uid();nbWait[id]={res,rej,onp};curJob=id;try{Android[fn](id,...args)}catch(e){delete nbWait[id];rej(e)}});
-const brief=r=>({id:r.id,nomi:r.title,turi:r.type,holati:r.state,masul:r.person,telefon:r.phone,manzil:r.address,gps:r.gps?{lat:r.gps.lat,lng:r.gps.lng,aniqlik_m:r.gps.acc}:null,sana:fdate(r.createdAt),olchovlar:(r.measures||[]).map(m=>({element:m.n,uzunlik:m.l,en:m.w,balandlik:m.h,soni:m.q,natija:(c=>c.u?fmt(c.v)+' '+c.u:'')(calc(m))})),rasmlar_soni:r.photos?.length||0,izoh:r.notes,yozishmalar:[...(r.msgs||[]).map(m=>m.text),...(r.audios||[]).map(a=>a.text),...(r.calls||[]).map(c=>c.text)].filter(Boolean).join(' | ').slice(0,700),avtomatik_topilmalar:check(r,recs).map(i=>sevTxt[i.sev]+': '+i.msg)});
+const brief=r=>({id:r.id,nomi:r.title,turi:r.type,holati:r.state,masul:r.person,telefon:r.phone,manzil:r.address,gps:r.gps?{lat:r.gps.lat,lng:r.gps.lng,aniqlik_m:r.gps.acc}:null,sana:fdate(r.createdAt),olchovlar:(r.measures||[]).map(m=>({element:m.n,uzunlik:m.l,en:m.w,balandlik:m.h,soni:m.q,natija:(c=>c.u?fmt(c.v)+' '+c.u:'')(calc(m))})),rasmlar_soni:r.photos?.length||0,eskizlar_soni:r.sketches?.length||0,izoh:r.notes,yozishmalar:[...(r.msgs||[]).map(m=>m.text),...(r.audios||[]).map(a=>a.text),...(r.calls||[]).map(c=>c.text)].filter(Boolean).join(' | ').slice(0,700),avtomatik_topilmalar:check(r,recs).map(i=>sevTxt[i.sev]+': '+i.msg)});
 const toBlob=d=>{const[h,b]=d.split(',');const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:h.slice(5).split(';')[0]})};
 const ROLE='Siz tajribali qurilish muhandisi va texnik nazorat mutaxassisisiz. Dala daftaridagi obyekt yozuvlarini tekshirasiz. Faqat o\'zbek tilida (lotin yozuvi), aniq va amaliy yozing.';
 const parseJ=t=>{t=String(t||'').replace(/```(json)?/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('json');return JSON.parse(t.slice(a,b+1))};
@@ -523,7 +570,7 @@ Reply with JSON only. Every text value must be in Uzbek (Latin script):
 {"xatolar":[{"daraja":"xato|ogohlantirish|eslatma","matn":"..."}],"xavf":"past|o'rta|yuqori","xulosa":"1-2 gap","maslahat":["..."]}
 RECORD:
 ${JSON.stringify(brief(r))}`;
-async function nanoRec(r){const imgs=(r.photos||[]).slice(0,3);let t;
+async function nanoRec(r){const imgs=[...(r.photos||[]),...(r.sketches||[]).map(k=>k.img)].slice(0,3);let t;
   try{t=await nCall('aiGenerate',[recPrompt(r,imgs.length>0),JSON.stringify(imgs)])}
   catch(e){if(!imgs.length||aiStopFlag)throw e;t=await nCall('aiGenerate',[recPrompt(r,false),'[]'])}
   let o;try{o=parseJ(t)}catch(e){o={xatolar:[],xavf:'',xulosa:String(t).trim(),maslahat:[]}}
@@ -675,7 +722,7 @@ O'lchovlar (metrda):
 ${ms||'—'}
 Jami: ${totStr(totals(r.measures||[]))||'—'}
 Izoh: ${r.notes||'—'}
-Rasmlar: ${r.photos?.length||0} ta
+Rasmlar: ${r.photos?.length||0} ta, eskizlar: ${r.sketches?.length||0} ta
 Avtomatik tekshiruv topilmalari:
 ${iss||'—'}${(r.msgs||[]).length?'\nYozishmalar (Telegram):\n'+r.msgs.map(m=>`[${fdate(m.date)}] ${m.text}`).join('\n'):''}${(r.audios||[]).some(a=>a.text)?'\nOvozli xabarlar matni:\n'+r.audios.filter(a=>a.text).map(a=>a.text).join('\n\n'):''}${(r.calls||[]).some(c=>c.text)?'\nBuyurtmachi bilan suhbatlar:\n'+r.calls.filter(c=>c.text).map(c=>`[${fdate(c.date)}]\n${c.text}`).join('\n\n'):''}`}
 const aiAsk=(many,img)=>`Siz tajribali qurilish muhandisi va texnik nazorat mutaxassisisiz. Quyidagi ${many?'dala yozuvlarini':'dala yozuvini'}${img?' va ilova qilingan rasmlarni':''} tekshiring:
@@ -686,7 +733,7 @@ Javobni o'zbek tilida (lotin yozuvida), qisqa va aniq yozing.
 
 `;
 async function shareAi(list){if(!list.length){toast('Yuborish uchun yozuv yo\'q');return}
-  const imgs=[];list.forEach(r=>(r.photos||[]).slice(0,list.length>1?1:4).forEach(p=>imgs.length<8&&imgs.push(p)));
+  const imgs=[];list.forEach(r=>[...(r.photos||[]),...(r.sketches||[]).map(k=>k.img)].slice(0,list.length>1?1:4).forEach(p=>imgs.length<8&&imgs.push(p)));
   const text=aiAsk(list.length>1,imgs.length>0)+list.map(recText).join('\n\n---\n\n');
   if(NATIVE){try{Android.shareToAi(text,JSON.stringify(imgs));toast('Savol nusxalandi ham — matn chiqmasa, AI oynasiga joylashtiring')}catch(e){toast('Yuborib bo\'lmadi')}return}
   try{await navigator.clipboard.writeText(text);toast('Savol nusxalandi — AI ilovasiga joylashtiring')}catch(e){toast('Nusxalab bo\'lmadi')}}
@@ -716,13 +763,57 @@ function navTo(r){const g=r.gps&&isFinite(r.gps.lat)&&isFinite(r.gps.lng)?r.gps:
   const L=[['Google Maps',`https://www.google.com/maps/dir/?api=1&destination=${q}`],['Yandex',g?`https://yandex.uz/maps/?rtext=~${g.lat},${g.lng}&rtt=auto`:`https://yandex.uz/maps/?text=${q}`],['2GIS',g?`https://2gis.uz/directions/points/%7C${g.lng},${g.lat}`:`https://2gis.uz/search/${q}`]];
   const box=$('#navLinks');box.innerHTML=L.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('');box.hidden=false}
 
+/* ---------- S Pen eskiz ---------- */
+const SKC=['#111111','#d62828','#1d4ed8','#15803d','#e8501a'],SKW=[2,4,8];
+const sk={strokes:[],cur:null,c:SKC[0],wi:1,erase:false,grid:true,bg:null,img:null,onSave:null,penSeen:false,W:0,H:0,dpr:1};
+const skBg=$('#skBg'),skInk=$('#skInk'),bx=skBg.getContext('2d'),ix=skInk.getContext('2d');
+function skSize(){const r=$('#skc').getBoundingClientRect();if(!r.width)return;sk.dpr=window.devicePixelRatio||1;sk.W=r.width;sk.H=r.height;
+  [skBg,skInk].forEach(c=>{c.width=Math.round(r.width*sk.dpr);c.height=Math.round(r.height*sk.dpr)});
+  bx.setTransform(sk.dpr,0,0,sk.dpr,0,0);ix.setTransform(sk.dpr,0,0,sk.dpr,0,0);skDrawBg();skRedraw()}
+function skDrawBg(){const W=sk.W,H=sk.H;bx.fillStyle='#fff';bx.fillRect(0,0,W,H);
+  if(sk.img){const k=Math.min(W/sk.img.width,H/sk.img.height),w=sk.img.width*k,h=sk.img.height*k;bx.drawImage(sk.img,(W-w)/2,(H-h)/2,w,h)}
+  else if(sk.grid){bx.strokeStyle='rgba(15,110,140,.16)';bx.lineWidth=1;const g=Math.max(18,W/24);
+    for(let x=g;x<W;x+=g){bx.beginPath();bx.moveTo(x,0);bx.lineTo(x,H);bx.stroke()}for(let y=g;y<H;y+=g){bx.beginPath();bx.moveTo(0,y);bx.lineTo(W,y);bx.stroke()}}}
+function skSeg(st,a,b){ix.globalCompositeOperation=st.e?'destination-out':'source-over';ix.strokeStyle=st.c;ix.lineCap='round';ix.lineJoin='round';
+  ix.lineWidth=Math.max(.6,st.w*sk.W*(st.pen?(.35+b[2]*1.3):1));ix.beginPath();ix.moveTo(a[0]*sk.W,a[1]*sk.H);ix.lineTo(b[0]*sk.W,b[1]*sk.H);ix.stroke()}
+function skRedraw(){ix.clearRect(0,0,sk.W,sk.H);sk.strokes.forEach(st=>{const P=st.p;if(P.length===1)skSeg(st,P[0],P[0]);for(let i=1;i<P.length;i++)skSeg(st,P[i-1],P[i])});ix.globalCompositeOperation='source-over'}
+const skPt=e=>{const r=skInk.getBoundingClientRect();return[+((e.clientX-r.left)/r.width).toFixed(4),+((e.clientY-r.top)/r.height).toFixed(4),+(e.pressure||.5).toFixed(2)]};
+skInk.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')sk.penSeen=true;else if(e.pointerType==='touch'&&sk.penSeen)return;
+  e.preventDefault();try{skInk.setPointerCapture(e.pointerId)}catch(_){}$('#skHint').hidden=true;
+  const er=sk.erase||(e.pointerType==='pen'&&(e.buttons&34));
+  sk.cur={id:e.pointerId,c:sk.c,w:SKW[sk.wi]*(er?5:1)/sk.W,e:er?1:0,pen:e.pointerType==='pen'?1:0,p:[skPt(e)]};skSeg(sk.cur,sk.cur.p[0],sk.cur.p[0])});
+skInk.addEventListener('pointermove',e=>{const c=sk.cur;if(!c||e.pointerId!==c.id)return;e.preventDefault();
+  const evs=(e.getCoalescedEvents&&e.getCoalescedEvents())||[];for(const ev of (evs.length?evs:[e])){const q=skPt(ev),l=c.p[c.p.length-1];c.p.push(q);skSeg(c,l,q)}});
+const skEnd=e=>{const c=sk.cur;if(!c||e.pointerId!==c.id)return;delete c.id;sk.strokes.push(c);sk.cur=null;ix.globalCompositeOperation='source-over'};
+skInk.addEventListener('pointerup',skEnd);skInk.addEventListener('pointercancel',skEnd);
+function skTools(){$('#skColors').innerHTML=SKC.map(c=>`<button class="sw${c===sk.c&&!sk.erase?' on':''}" data-c="${c}" style="background:${c}" aria-label="Rang"></button>`).join('');
+  const d=[6,10,16][sk.wi];$('#skWidth i').style.cssText=`width:${d}px;height:${d}px`;$('#skErase').classList.toggle('on',sk.erase);
+  $('#skGrid').classList.toggle('on',sk.grid);$('#skGrid').hidden=!!sk.bg}
+$('#skColors').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){sk.c=b.dataset.c;sk.erase=false;skTools()}});
+$('#skWidth').addEventListener('click',()=>{sk.wi=(sk.wi+1)%SKW.length;skTools()});
+$('#skErase').addEventListener('click',()=>{sk.erase=!sk.erase;skTools()});
+$('#skUndo').addEventListener('click',()=>{sk.strokes.pop();skRedraw()});
+$('#skGrid').addEventListener('click',()=>{sk.grid=!sk.grid;skTools();skDrawBg()});
+$('#skClear').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.sure){sk.strokes=[];skRedraw();delete b.dataset.sure;b.textContent='Tozalash'}else{b.dataset.sure=1;b.textContent='Rostdanmi?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Tozalash'},2500)}});
+function openSketch(o,onSave){sk.strokes=o.strokes?JSON.parse(JSON.stringify(o.strokes)):[];sk.bg=o.bg||null;sk.grid=o.grid!==false;sk.onSave=onSave;sk.img=null;sk.erase=false;sk.cur=null;
+  $('#skw').hidden=false;$('#skHint').hidden=false;skTools();
+  if(sk.bg){const im=new Image();im.onload=()=>{sk.img=im;skSize()};im.src=sk.bg}
+  requestAnimationFrame(skSize)}
+function closeSketch(){$('#skw').hidden=true;sk.onSave=null}
+$('#skCancel').addEventListener('click',closeSketch);
+$('#skSave').addEventListener('click',()=>{if(!sk.strokes.length&&!sk.bg){toast('Avval biror narsa chizing');return}
+  const k=Math.min(1,1600/Math.max(skBg.width,skBg.height)),o=document.createElement('canvas');o.width=Math.round(skBg.width*k);o.height=Math.round(skBg.height*k);
+  const g=o.getContext('2d');g.drawImage(skBg,0,0,o.width,o.height);g.drawImage(skInk,0,0,o.width,o.height);
+  const res={img:o.toDataURL('image/jpeg',.85),strokes:sk.strokes,bg:sk.bg,grid:sk.grid,date:Date.now()};const cb=sk.onSave;closeSketch();cb&&cb(res)});
+addEventListener('resize',()=>{if(!$('#skw').hidden)skSize()});
+
 /* ---------- routing ---------- */
 const VIEWS=['yozuvlar','yangi','tahlil'];
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'yozuvlar';
   VIEWS.forEach(x=>{$('#v-'+x).classList.toggle('on',x===v)});document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
   if(v==='tahlil')renderStats();if(v==='yozuvlar')renderList();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
-window.dalaBack=()=>{if(sheet.classList.contains('on')){sheet.classList.remove('on');return true}if((location.hash||'#yozuvlar')!=='#yozuvlar'){location.hash='yozuvlar';return true}return false};
+window.dalaBack=()=>{if(!$('#skw').hidden){closeSketch();return true}if(sheet.classList.contains('on')){sheet.classList.remove('on');return true}if((location.hash||'#yozuvlar')!=='#yozuvlar'){location.hash='yozuvlar';return true}return false};
 const renderAll=()=>{renderList();if($('#v-tahlil').classList.contains('on'))renderStats()};
 const net=()=>{$('#netDot').classList.toggle('off',!navigator.onLine);$('#netTxt').textContent=navigator.onLine?'Onlayn':'Oflayn'};
 addEventListener('online',net);addEventListener('offline',net);
