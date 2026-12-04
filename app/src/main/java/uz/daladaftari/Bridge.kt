@@ -267,6 +267,11 @@ class Bridge(private val act: MainActivity) {
     @JavascriptInterface
     fun dictPause(p: Boolean) { dPaused = p }
 
+    /** false — faqat audio (ovoz tanish xizmati mikrofonni band qilmasin). */
+    @Volatile private var dTextWanted = true
+    @JavascriptInterface
+    fun dictMode(text: Boolean) { dTextWanted = text }
+
     @JavascriptInterface
     fun dictStop(cancel: Boolean) { dCancel = cancel; dRun = false }
 
@@ -283,7 +288,7 @@ class Bridge(private val act: MainActivity) {
         val out = File(dir, "ovoz_${System.currentTimeMillis()}.m4a")
         val enc = try { AacEnc(out, rate) } catch (_: Exception) { rec.release(); emit("__dk", "error", "encoder"); return }
         synchronized(dText) { dText.setLength(0) }
-        dRun = true; dPaused = false; dCancel = false; dTextOk = true; dRestarts = 0; dNetErr = 0
+        dRun = true; dPaused = false; dCancel = false; dTextOk = dTextWanted; dRestarts = 0; dNetErr = 0
         dRecogEnded = CountDownLatch(1)
         try { rec.startRecording() } catch (_: Exception) { dRun = false; rec.release(); enc.finish(); emit("__dk", "error", "mic"); return }
         startRecog()
@@ -300,6 +305,7 @@ class Bridge(private val act: MainActivity) {
             val buf = ByteArray(3200) // 100 ms
             var samples = 0L
             var lastLvl = 0L
+            var maxPk = 0
             try {
                 while (dRun) {
                     val n = rec.read(buf, 0, buf.size)
@@ -312,6 +318,7 @@ class Bridge(private val act: MainActivity) {
                         lastLvl = now
                         var pk = 0; var i = 0
                         while (i + 1 < n) { val v = abs((buf[i].toInt() and 0xff) or (buf[i + 1].toInt() shl 8)); if (v > pk) pk = v; i += 2 }
+                        if (pk > maxPk) maxPk = pk
                         emit("__dk", "level", pk / 32768.0)
                     }
                 }
@@ -327,7 +334,7 @@ class Bridge(private val act: MainActivity) {
             try {
                 val data = "data:audio/mp4;base64," + Base64.encodeToString(out.readBytes(), Base64.NO_WRAP)
                 val txt = synchronized(dText) { dText.toString().trim() }
-                emit("__dk", "done", JSONObject().put("data", data).put("dur", samples / rate).put("text", txt).toString())
+                emit("__dk", "done", JSONObject().put("data", data).put("dur", samples / rate).put("text", txt).put("peak", maxPk / 32768.0).toString())
             } catch (e: Throwable) { emit("__dk", "error", "save") }
             out.delete()
         }.apply { priority = Thread.MAX_PRIORITY }.start()
@@ -666,6 +673,21 @@ class Bridge(private val act: MainActivity) {
     }
 
     /** data:URL ko'rinishidagi audio (masalan, Telegram ovozli xabari)ni AI ilovasiga yuboradi. */
+    /** data:URL audioni telefonning o'z pleyerida ochadi. */
+    @JavascriptInterface
+    fun playData(dataUrl: String, name: String) {
+        try {
+            val mime = dataUrl.substringAfter("data:").substringBefore(";").ifBlank { "audio/*" }
+            val dir = File(act.cacheDir, "share").apply { mkdirs() }
+            val f = File(dir, "tinglash_" + name.replace(Regex("[^\\p{L}\\p{N}._-]"), "_").ifBlank { "ovoz.m4a" })
+            f.writeBytes(Base64.decode(dataUrl.substringAfter(","), Base64.DEFAULT))
+            val u = FileProvider.getUriForFile(act, act.packageName + ".files", f)
+            act.runOnUiThread {
+                try { act.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(u, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } catch (_: Exception) {}
+            }
+        } catch (_: Exception) {}
+    }
+
     @JavascriptInterface
     fun shareDataToAi(dataUrl: String, name: String, text: String) {
         try {
