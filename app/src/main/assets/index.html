@@ -1396,6 +1396,11 @@ async function pcConnect(){const b=$('#pcBtn');b.disabled=true;$('#pcStat').text
     if(!r.ok){toast(r.err||'Ulanmadi');pcRefresh();return}
     pcRefresh();toast('Ulandi: '+(r.pc||pc.pc));await pcLoadTasks(true);pcAll()}
   catch(e){toast('Xato: '+(e?.message||e))}finally{b.disabled=false}}
+/* kompyuterda ishning papkasi bosildi: shu ishga tegishli yozuvlarni yuboramiz */
+window.__pcPoke=(task,title)=>{pcRefresh();if(!pcS.paired)return;const n=ijNorm(title),res=pcS.res||{};
+  let L=recs.filter(r=>!r.sample&&(r.ijTask?.id===task||(!r.ijTask&&(res[r.id]?.task===title||ijNorm(r.title)===n))));
+  if(!L.length)L=recs.filter(r=>!r.sample&&!r.ijTask&&!res[r.id]);
+  L.forEach(r=>pcSend(r));if(L.length)toast('Kompyuter so\'radi: '+L.length+' ta ish yuborilmoqda')};
 $('#pcBtn').addEventListener('click',()=>{if(pcS.paired)pcAll();else pcConnect()});
 $('#pcAll').addEventListener('click',pcAll);
 $('#pcOff').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Rostdan uzilsinmi?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Uzish'},3000);return}try{Android.pcUnpair()}catch(x){}pcRefresh();toast('Kompyuterdan uzildi')});
