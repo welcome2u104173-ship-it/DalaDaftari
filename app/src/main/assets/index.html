@@ -1323,11 +1323,13 @@ const PCON=()=>NATIVE&&!!window.Android&&!!Android.pcState;
 let pcS={},pcTasks=[],pcTasksAt=0;const pcT={};
 try{pcTasks=JSON.parse(localStorage.getItem('dd-ijtasks')||'[]')}catch(e){}
 const pcNb=(fn,...a)=>new Promise((res,rej)=>{const id=uid();nbWait[id]={res,rej};try{Android[fn](id,...a)}catch(e){delete nbWait[id];rej(e)}});
-function pcRefresh(){if(!PCON())return;try{pcS=JSON.parse(Android.pcState())}catch(e){pcS={}}pcCard()}
+let pcWas=null;
+function pcRefresh(){if(!PCON())return;try{pcS=JSON.parse(Android.pcState())}catch(e){pcS={}}pcCard();
+  const was=pcWas;pcWas=!!pcS.paired;if(was===false&&pcWas){toast('Kompyuterga ulandi: '+(pcS.pc||''));pcLoadTasks(true);setTimeout(pcAll,1500)}}
 window.__pc=()=>{pcRefresh();const el=$('#pcLine');if(el&&sheet.classList.contains('on')){const r=recs.find(x=>x.id===sheet.dataset.rid);if(r)el.innerHTML=pcLineIn(r)}};
 function pcCard(){const c=$('#pcCard');if(!c)return;c.hidden=!PCON();if(c.hidden)return;
   const on=!!pcS.paired,pc=pcS.pc||'Kompyuter';$('#pcMore').hidden=!on;$('#pcBtn').textContent=on?'Yuborish':'Ulash';
-  const t=!on?(pcS.err||'Ish jadvali (kompyuter) bilan bog\'lanmagan'):pcS.busy?pc+' · yuborilmoqda…':pcS.queue?`${pc} · navbatda ${pcS.queue} ta${pcS.err?' — '+pcS.err:''}`:`${pc} · ${pcS.last?'✓ '+fdate(pcS.last):'ulandi'}`;
+  const t=!on?(pcS.auto==='find'?'Kompyuter qidirilmoqda…':pcS.auto==='pair'?'Kompyuter topildi — kompyuterda «Да» ni bosing':(pcS.err||'Ish jadvali (kompyuter) bilan bog\'lanmagan')):pcS.busy?pc+' · yuborilmoqda…':pcS.queue?`${pc} · navbatda ${pcS.queue} ta${pcS.err?' — '+pcS.err:''}`:`${pc} · ${pcS.last?'✓ '+fdate(pcS.last):'ulandi'}`;
   $('#pcStat').textContent=t;$('#pcStat').style.color=on&&pcS.queue&&pcS.err?'var(--warn)':''}
 function pcLineIn(r){const x=(pcS.res||{})[r.id];
   if(x)return`📁 ${esc(x.task||'Umumiy papka')} <span class="addr-auto">· ✓ ${esc(fdate(x.at))}</span><span class="note" style="display:block;word-break:break-all">${esc(x.dir)}</span>`;
@@ -1386,7 +1388,7 @@ function pcAskIp(){return new Promise(res=>{$('#sheetBody').innerHTML=`<div clas
   sheet.dataset.rid='pcip';sheet.classList.add('on');sheet.firstElementChild.scrollTop=0;let done=false;
   $('#sheetBody').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a==='close')sheet.classList.remove('on');if(a==='ipok'){const ip=$('#pcIp').value.trim().replace(/,/g,'.');if(!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)){toast('Manzil 192.168.1.10 ko\'rinishida bo\'ladi');return}done=true;sheet.classList.remove('on');res({ip,pc:ip})}};
   const ob=new MutationObserver(()=>{if(!sheet.classList.contains('on')){ob.disconnect();if(!done)res(null)}});ob.observe(sheet,{attributes:true,attributeFilter:['class']})})}
-async function pcConnect(){const b=$('#pcBtn');b.disabled=true;$('#pcStat').textContent='Kompyuter qidirilmoqda… (10 soniyagacha)';
+async function pcConnect(){if(pcS.auto){toast(pcS.auto==='pair'?'Kompyuter ekranida «Да» ni bosing':'Kompyuter qidirilmoqda…');return}const b=$('#pcBtn');b.disabled=true;$('#pcStat').textContent='Kompyuter qidirilmoqda… (10 soniyagacha)';
   try{const L=JSON.parse(await pcNb('pcFind'));
     let pc=L.length>1?await pcPick(L):L[0];
     if(!L.length){pcRefresh();pc=await pcAskIp()}
@@ -1394,7 +1396,7 @@ async function pcConnect(){const b=$('#pcBtn');b.disabled=true;$('#pcStat').text
     $('#pcStat').textContent=`${pc.pc} topildi — kompyuterda «Ha»ni bosing`;toast('Kompyuter ekranida «Ruxsat berasizmi?» chiqdi — «Ha»ni bosing');
     const r=JSON.parse(await pcNb('pcPair',pc.ip));
     if(!r.ok){toast(r.err||'Ulanmadi');pcRefresh();return}
-    pcRefresh();toast('Ulandi: '+(r.pc||pc.pc));await pcLoadTasks(true);pcAll()}
+    pcRefresh()}
   catch(e){toast('Xato: '+(e?.message||e))}finally{b.disabled=false}}
 /* kompyuterda ishning papkasi bosildi: shu ishga tegishli yozuvlarni yuboramiz */
 window.__pcPoke=(task,title)=>{pcRefresh();if(!pcS.paired)return;const n=ijNorm(title),res=pcS.res||{};
