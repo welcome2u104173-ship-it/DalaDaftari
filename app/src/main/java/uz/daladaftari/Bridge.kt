@@ -677,7 +677,10 @@ class Bridge(private val act: MainActivity) {
     fun pcState(): String { pcHook(); return PcSync.state(act) }
 
     @JavascriptInterface
-    fun pcFind(id: String) { pcHook(); Thread { emit("__nb", id, "done", try { PcSync.find(act).toString() } catch (_: Exception) { "[]" }) }.start() }
+    fun pcFind(id: String) {
+        pcHook()
+        Thread { try { emit("__nb", id, "done", PcSync.find(act).toString()) } catch (e: Exception) { emit("__nb", id, "error", e.message ?: e.javaClass.simpleName) } }.start()
+    }
 
     @JavascriptInterface
     fun pcPair(id: String, ip: String) { pcHook(); Thread { emit("__nb", id, "done", PcSync.pair(act, ip).toString()) }.start() }
