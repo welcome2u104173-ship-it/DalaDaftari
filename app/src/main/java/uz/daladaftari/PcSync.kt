@@ -69,6 +69,7 @@ object PcSync {
         @Suppress("DEPRECATION") cm.allNetworks.forEach { if (it !in nets) nets += it }
         for (n in nets) {
             val caps = cm.getNetworkCapabilities(n) ?: continue
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue   // VPN yoqilgan bo'lsa ham haqiqiy Wi‑Fi tarmog'i kerak
             if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && !caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) continue
             val ip = cm.getLinkProperties(n)?.linkAddresses?.map { it.address }
                 ?.firstOrNull { it is Inet4Address && !it.isLoopbackAddress }?.hostAddress ?: continue
@@ -223,7 +224,9 @@ object PcSync {
                 val files = qdir(ctx).listFiles { f -> f.name.endsWith(".json") }?.sortedBy { it.lastModified() } ?: break
                 if (files.isEmpty()) break
                 for (f in files) {
-                    val ok = try { sendOne(ctx, f) } catch (e: Exception) { setErr(ctx, e.message ?: "Xato"); false }
+                    val ok = try { sendOne(ctx, f) }
+                    catch (e: OutOfMemoryError) { setErr(ctx, "Xotira yetmadi — bu ishda fayllar juda katta"); false }
+                    catch (e: Exception) { setErr(ctx, e.message ?: "Xato"); false }
                     if (!ok) { failed = true; break }
                 }
             }
@@ -231,6 +234,7 @@ object PcSync {
             busy = false
             changed()
             if (failed && token(ctx).isNotEmpty()) planRetry(ctx)
+            else if (!failed) main.post { kick(ctx) }   // yuborish paytida navbatga yangi ish tushgan bo'lsa
         }
     }
 
