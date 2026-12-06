@@ -50,13 +50,13 @@ object PcSync {
             .put("host", host(ctx)).put("pc", pr.getString("pc", ""))
             .put("paired", token(ctx).isNotEmpty())
             .put("queue", qdir(ctx).list()?.count { it.endsWith(".json") } ?: 0)
-            .put("busy", busy).put("last", pr.getLong("last", 0L)).put("err", pr.getString("err", ""))
+            .put("busy", busy).put("auto", autoPhase).put("last", pr.getLong("last", 0L)).put("err", pr.getString("err", ""))
             .put("res", try { JSONObject(pr.getString("res", "{}") ?: "{}") } catch (_: Exception) { JSONObject() })
             .toString()
     }
 
     fun unpair(ctx: Context) {
-        p(ctx).edit().clear().apply()
+        p(ctx).edit().clear().putBoolean("noauto", true).apply()   // qo'lda uzilgan: o'zi qayta ulanmaydi
         qdir(ctx).listFiles()?.forEach { it.delete() }
         changed()
     }
@@ -141,7 +141,7 @@ object PcSync {
             if (c == 200) {
                 val j = JSONObject(t)
                 p(ctx).edit().putString("host", ip).putString("token", j.getString("token"))
-                    .putString("pc", j.optString("pc")).putString("err", "").apply()
+                    .putString("pc", j.optString("pc")).putString("err", "").remove("noauto").remove("declined").apply()
                 changed()
                 JSONObject().put("ok", true).put("pc", j.optString("pc"))
             } else JSONObject().put("ok", false).put("err", errOf(t, c))
@@ -238,6 +238,54 @@ object PcSync {
         main.post { try { onPoke?.invoke(j.optString("task"), j.optString("t")) } catch (_: Exception) {}; kick(ctx) }
     }
 
+    // ---------------- Avtomatik ulanish (Ulash tugmasisiz) ----------------
+    @Volatile var autoPhase = ""
+    @Volatile private var autoAt = 0L
+
+    /** Ilova ochilganda / Wi‑Fi ulanganda: kompyuterni o'zi topib ulanadi (kompyuterda bir marta «Да» kerak). */
+    fun autoConnect(ctx: Context) {
+        val app = ctx.applicationContext
+        val pr = p(app)
+        if (token(app).isNotEmpty() || autoPhase.isNotEmpty() || pr.getBoolean("noauto", false)) return
+        val now = System.currentTimeMillis()
+        if (now - autoAt < 10 * 60_000L) return
+        if (now - pr.getLong("declined", 0L) < 24 * 3600_000L) return
+        if (wifi(app) == null) return
+        autoAt = now
+        autoPhase = "find"
+        changed()
+        Thread {
+            try {
+                val f = find(app)
+                val known = pr.getString("pc", "") ?: ""
+                var pick: JSONObject? = null
+                for (i in 0 until f.length()) {
+                    val o = f.getJSONObject(i)
+                    if (known.isNotEmpty() && o.optString("pc") == known) pick = o
+                }
+                if (pick == null && f.length() == 1) pick = f.getJSONObject(0)
+                if (pick == null) {
+                    setErr(app, if (f.length() > 1) "Bir nechta kompyuter topildi — «Ulash»ni bosib tanlang"
+                                else "Kompyuter topilmadi — Ish jadvali ochiq va bitta Wi‑Fi'da bo'lsin")
+                    return@Thread
+                }
+                autoPhase = "pair"
+                changed()
+                val r = pair(app, pick.getString("ip"))
+                if (!r.optBoolean("ok")) {
+                    val e = r.optString("err")
+                    if (e.contains("rad etildi")) pr.edit().putLong("declined", System.currentTimeMillis()).apply()
+                    setErr(app, e)
+                }
+            } catch (_: Exception) {
+            } finally {
+                autoPhase = ""
+                changed()
+                main.post { kick(app) }
+            }
+        }.apply { isDaemon = true; name = "DalaAuto" }.start()
+    }
+
     // ---------------- Navbat ----------------
     private fun safe(id: String) = id.replace(Regex("[^A-Za-z0-9_.-]"), "_").take(60)
 
@@ -253,7 +301,8 @@ object PcSync {
     fun kick(ctx: Context) {
         val app = ctx.applicationContext
         registerNet(app)
-        if (busy || token(app).isEmpty()) return
+        if (token(app).isEmpty()) { autoConnect(app); return }
+        if (busy) return
         if (qdir(app).list()?.none { it.endsWith(".json") } != false) return
         busy = true
         worker.execute { drain(app) }
