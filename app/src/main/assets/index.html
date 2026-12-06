@@ -1229,8 +1229,8 @@ document.querySelector('.nav a.add').addEventListener('click',e=>{if(location.ha
 setInterval(()=>{if(document.visibilityState==='visible'&&$('#v-uchrashuvlar').classList.contains('on'))renderMeet();else mBadge()},60000);
 
 /* eslatma: Android bildirishnomalari (AlarmManager) */
-function syncMeet(){if(!NATIVE||!window.Android||!Android.setMeetings)return;const now=Date.now();
-  const items=meets.filter(m=>m.status==='plan'&&+m.remind>=0&&m.at-m.remind*6e4>now-6e4).map(m=>{const r=mRec(m),g=r?.gps,pl=m.place||r?.address||'',w=+m.remind;
+function syncMeet(nowId){if(!NATIVE||!window.Android||!Android.setMeetings)return;const now=Date.now();
+  const items=meets.filter(m=>m.status==='plan'&&+m.remind>=0&&(m.at-m.remind*6e4>now||(m.id===nowId&&m.at>now))).map(m=>{const r=mRec(m),g=r?.gps,pl=m.place||r?.address||'',w=+m.remind;
     return{id:m.id,notifyAt:Math.max(now+5000,m.at-w*6e4),at:m.at,title:`🗓 ${hhmm(m.at)} · ${m.topic||m.who||'Uchrashuv'}`,
       text:[w===0?'Uchrashuv hozir boshlanadi':remTxt(w).replace(' oldin','dan keyin')+' boshlanadi',m.who?'👤 '+m.who:'',r?'🏗 '+(r.title||''):'',pl?'📍 '+pl:'',m.notes?m.notes.split('\n')[0]:''].filter(Boolean).join('\n'),
       tel:mTel(m)||(r?phones(r)[0]||'':''),lat:g?.lat,lng:g?.lng}});
@@ -1238,7 +1238,7 @@ function syncMeet(){if(!NATIVE||!window.Android||!Android.setMeetings)return;con
 const notifPerm=()=>new Promise(res=>{if(!NATIVE||!window.Android||!Android.notifPerm){res('1');return}const id=uid();nbWait[id]={res,rej:()=>res('0')};try{Android.notifPerm(id)}catch(e){delete nbWait[id];res('0')}});
 async function pickContactRaw(){try{if(NATIVE&&Android.pickContact)return await new Promise(res=>{const id=uid();nbWait[id]={res:v=>{try{res(JSON.parse(v))}catch(e){res({})}},rej:()=>res({})};Android.pickContact(id)});
   const c=(await navigator.contacts.select(['name','tel'],{multiple:false}))[0];return c?{name:(c.name||[])[0]||'',num:(c.tel||[])[0]||''}:{}}catch(e){return{}}}
-async function mSave(m){m.updatedAt=Date.now();await store.mPut(m);await loadM();renderMeet();renderList();syncMeet();if(m.recId)pcSoon(m.recId)}
+async function mSave(m,fresh){m.updatedAt=Date.now();await store.mPut(m);await loadM();renderMeet();renderList();syncMeet(fresh?m.id:null);if(m.recId)pcSoon(m.recId)}
 
 /* forma */
 const toDateIn=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
@@ -1272,7 +1272,7 @@ function openMeetForm(m0){m0=m0||{};const ed=!!(m0.id&&meets.some(x=>x.id===m0.i
       if(!isFinite(at)){toast('Sana va vaqtni kiriting');return}
       const moved=ed&&at!==m.at;Object.assign(m,{recId:$('#m-rec').value,topic:v('topic'),who:v('who'),phone:v('phone'),place:v('place'),remind:+$('#m-rem').value,notes:$('#m-notes').value.trim(),at});
       if(moved&&m.status!=='plan'&&at>Date.now())m.status='plan';
-      await mSave(m);openMeet(m.id);
+      await mSave(m,true);openMeet(m.id);
       if(m.remind>=0&&NATIVE){const ok=await notifPerm();toast(ok==='1'?'Saqlandi · eslatma: '+remTxt(m.remind):'Saqlandi. Eslatma kelishi uchun bildirishnomaga ruxsat bering')}else toast('Uchrashuv saqlandi')}};
 }
 
@@ -1351,15 +1351,15 @@ function pcFiles(r){const F=[],L=[],n2=i=>String(i+1).padStart(2,'0'),T=s=>'\ufe
   (r.sketches||[]).forEach((k,i)=>{if(k.img)F.push({p:`eskizlar/eskiz_${n2(i)}.${ext(k.img)}`,data:k.img})});
   if((r.voices||[]).length){L.push('','OVOZLI YOZUVLAR');r.voices.forEach((v,i)=>{const p=`ovozlar/ovoz_${n2(i)}.${ext(v.data)}`;F.push({p,data:v.data});if(v.text)F.push({p:`ovozlar/ovoz_${n2(i)}.txt`,text:T(v.text)});L.push(`${i+1}. ${fdate(v.date)} · ${fdur(v.dur)} — ${p}`);if(v.text)L.push('   '+v.text)})}
   (r.audios||[]).forEach((a,i)=>{if(a.data)F.push({p:`ovozlar/telegram_${n2(i)}.${ext(a.data)}`,data:a.data})});
-  const used=new Set();(r.files||[]).forEach((f,i)=>{if(!f.data)return;let n=f.name||('fayl_'+n2(i)+'.'+ext(f.data));if(used.has(n))n=n2(i)+'_'+n;used.add(n);F.push({p:'fayllar/'+n,data:f.data})});
+  const used=new Set();(r.files||[]).forEach((f,i)=>{if(!f.data)return;let n=String(f.name||('fayl_'+n2(i)+'.'+ext(f.data))).replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');if(used.has(n))n=n2(i)+'_'+n;used.add(n);F.push({p:'fayllar/'+n,data:f.data})});
   if((r.msgs||[]).length){L.push('','YOZISHMALAR');r.msgs.forEach(m=>L.push(`[${fdate(m.date)}${m.src?' · '+m.src:''}]`,m.text||'',''))}
   const C=(r.calls||[]).filter(c=>c.text);if(C.length){L.push('','QO\'NG\'IROQLAR');C.forEach(c=>L.push(`[${fdate(c.date)}]`,c.text,''))}
   (r.audios||[]).forEach((a,i)=>{if(a.text)L.push(`Telegram ovoz ${i+1}: ${a.text}`)});
   if(r.ai)L.push('','AI XULOSA',r.ai);
   const M=meets.filter(m=>m.recId===r.id).sort((a,b)=>a.at-b.at);
   if(M.length){const U=['UCHRASHUVLAR — '+title,''];
-    M.forEach(m=>{U.push(`${toDateIn(m.at)} ${hhmm(m.at)} · ${(MST[m.status]||MST.plan)[0]} · ${m.topic||'Uchrashuv'}`);if(m.who)U.push('  Kim bilan: '+m.who+(m.phone?' '+m.phone:''));if(m.place)U.push('  Joy: '+m.place);if(m.notes)U.push('  Kun tartibi: '+m.notes);if(m.result)U.push('  Natija: '+m.result);
-      (m.voices||[]).forEach((v,k)=>{const p=`ovozlar/uchrashuv_${toDateIn(m.at)}_${n2(k)}.${ext(v.data)}`;F.push({p,data:v.data});U.push('  Ovoz: '+p+(v.text?' — '+v.text:''))});U.push('')});
+    M.forEach((m,mi)=>{U.push(`${toDateIn(m.at)} ${hhmm(m.at)} · ${(MST[m.status]||MST.plan)[0]} · ${m.topic||'Uchrashuv'}`);if(m.who)U.push('  Kim bilan: '+m.who+(m.phone?' '+m.phone:''));if(m.place)U.push('  Joy: '+m.place);if(m.notes)U.push('  Kun tartibi: '+m.notes);if(m.result)U.push('  Natija: '+m.result);
+      (m.voices||[]).forEach((v,k)=>{const p=`ovozlar/uchrashuv_${n2(mi)}_${toDateIn(m.at)}_${n2(k)}.${ext(v.data)}`;F.push({p,data:v.data});U.push('  Ovoz: '+p+(v.text?' — '+v.text:''))});U.push('')});
     F.push({p:'uchrashuvlar.txt',text:T(U.join('\n'))});L.push('','Uchrashuvlar: '+M.length+' ta — uchrashuvlar.txt')}
   L.push('','— Dala daftari');
   F.unshift({p:'malumot.txt',text:T(L.join('\n'))});
@@ -1367,7 +1367,7 @@ function pcFiles(r){const F=[],L=[],n2=i=>String(i+1).padStart(2,'0'),T=s=>'\ufe
   const J={...r,photos:(r.photos||[]).map((d,i)=>`rasmlar/rasm_${n2(i)}.${ext(d)}`),sketches:(r.sketches||[]).map((k,i)=>({...k,img:`eskizlar/eskiz_${n2(i)}.${ext(k.img)}`,bg:k.bg?'(rasm)':null})),
     voices:(r.voices||[]).map((v,i)=>({...v,data:`ovozlar/ovoz_${n2(i)}.${ext(v.data)}`})),files:(r.files||[]).map(f=>({...f,data:undefined})),audios:(r.audios||[]).map(a=>({...a,data:undefined})),
     meetings:M.map(m=>({...m,voices:(m.voices||[]).length}))};
-  F.push({p:'malumot.json',text:JSON.stringify(J,null,1)});
+  F.push({p:'malumot.json',text:JSON.stringify(J,(k,v)=>typeof v==='string'&&v.length>300&&v.startsWith('data:')?undefined:v,1)});
   return F}
 function pcSend(r){if(!PCON()||!pcS.paired||!r||r.sample)return false;
   try{Android.pcPush(r.id,JSON.stringify({rec:{id:r.id,title:r.title||'',taskId:r.ijTask?.id||''},files:pcFiles(r)}));return true}catch(e){toast('Kompyuterga yuborib bo\'lmadi');return false}}
@@ -1379,10 +1379,18 @@ function pcPick(L){return new Promise(res=>{$('#sheetBody').innerHTML=`<div clas
   sheet.dataset.rid='pcpick';sheet.classList.add('on');let done=false;
   $('#sheetBody').onclick=e=>{const b=e.target.closest('[data-pci]');if(!b)return;done=true;sheet.classList.remove('on');res(L[+b.dataset.pci])};
   const ob=new MutationObserver(()=>{if(!sheet.classList.contains('on')){ob.disconnect();if(!done)res(null)}});ob.observe(sheet,{attributes:true,attributeFilter:['class']})})}
+function pcAskIp(){return new Promise(res=>{$('#sheetBody').innerHTML=`<div class="grab"></div><div class="bar" style="justify-content:space-between;flex-wrap:nowrap;margin:0"><h2>Kompyuter topilmadi</h2><button class="btn ghost" data-a="close" aria-label="Yopish">✕</button></div>
+  <p class="note">Tekshiring: kompyuterda <b>Ish jadvali 2.6</b> ochiq; telefon va kompyuter <b>bitta Wi‑Fi</b>da; Ish jadvalida ☰ → «Dala daftari (telefon)…» → «Brandmauerda ruxsat berish» bosilgan.</p>
+  <label class="f">Yoki kompyuter manzilini kiriting (o'sha oynada yozilgan)<input class="in" id="pcIp" inputmode="decimal" placeholder="192.168.1.10"></label>
+  <div class="bar"><button class="btn pri" data-a="ipok" style="flex:1">Ulash</button><button class="btn" data-a="close">Bekor qilish</button></div>`;
+  sheet.dataset.rid='pcip';sheet.classList.add('on');sheet.firstElementChild.scrollTop=0;let done=false;
+  $('#sheetBody').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a==='close')sheet.classList.remove('on');if(a==='ipok'){const ip=$('#pcIp').value.trim().replace(/,/g,'.');if(!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)){toast('Manzil 192.168.1.10 ko\'rinishida bo\'ladi');return}done=true;sheet.classList.remove('on');res({ip,pc:ip})}};
+  const ob=new MutationObserver(()=>{if(!sheet.classList.contains('on')){ob.disconnect();if(!done)res(null)}});ob.observe(sheet,{attributes:true,attributeFilter:['class']})})}
 async function pcConnect(){const b=$('#pcBtn');b.disabled=true;$('#pcStat').textContent='Kompyuter qidirilmoqda… (10 soniyagacha)';
   try{const L=JSON.parse(await pcNb('pcFind'));
-    if(!L.length){toast('Topilmadi. Kompyuterda Ish jadvali 2.6 ochiq va telefon bilan bitta Wi‑Fi\'da bo\'lsin');pcRefresh();return}
-    const pc=L.length>1?await pcPick(L):L[0];if(!pc){pcRefresh();return}
+    let pc=L.length>1?await pcPick(L):L[0];
+    if(!L.length){pcRefresh();pc=await pcAskIp()}
+    if(!pc){pcRefresh();return}
     $('#pcStat').textContent=`${pc.pc} topildi — kompyuterda «Ha»ni bosing`;toast('Kompyuter ekranida «Ruxsat berasizmi?» chiqdi — «Ha»ni bosing');
     const r=JSON.parse(await pcNb('pcPair',pc.ip));
     if(!r.ok){toast(r.err||'Ulanmadi');pcRefresh();return}
@@ -1419,7 +1427,7 @@ setInterval(()=>{if(PCON()&&document.visibilityState==='visible')pcRefresh()},20
 const VIEWS=['yozuvlar','uchrashuvlar','yangi','tahlil'];
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'yozuvlar';
   VIEWS.forEach(x=>{$('#v-'+x).classList.toggle('on',x===v)});document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
-  if(v==='tahlil')renderStats();if(v==='yozuvlar')renderList();if(v==='uchrashuvlar')renderMeet();if(v==='yangi'&&window.ijFill)ijFill();window.scrollTo(0,0)}
+  if(v==='tahlil')renderStats();if(v==='yozuvlar')renderList();if(v==='uchrashuvlar')renderMeet();if(v==='yangi')ijFill();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 window.dalaBack=()=>{if(vr){vr.stop();return true}if(dk){try{Android.dictStop(false)}catch(e){}return true}if(!$('#skw').hidden){closeSketch();return true}if(sheet.classList.contains('on')){sheet.classList.remove('on');return true}if((location.hash||'#yozuvlar')!=='#yozuvlar'){location.hash='yozuvlar';return true}return false};
 const renderAll=()=>{renderList();mBadge();if($('#v-tahlil').classList.contains('on'))renderStats()};
