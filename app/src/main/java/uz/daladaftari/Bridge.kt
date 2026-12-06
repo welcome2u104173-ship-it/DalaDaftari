@@ -670,6 +670,23 @@ class Bridge(private val act: MainActivity) {
         }
     }
 
+    /** Uchrashuv eslatmalari: [{id,notifyAt,at,title,text,tel,lat,lng}] — saqlaydi va signallarni qayta o'rnatadi. */
+    @JavascriptInterface
+    fun setMeetings(json: String): String {
+        Meet.save(act, json)
+        return Meet.schedule(act)
+    }
+
+    /** Bildirishnomaga ruxsat so'rash → "1" / "0". */
+    @JavascriptInterface
+    fun notifPerm(id: String) {
+        act.runOnUiThread {
+            val p = Manifest.permission.POST_NOTIFICATIONS
+            if (act.hasPerm(p)) emit("__nb", id, "done", "1")
+            else act.askPerms(arrayOf(p)) { emit("__nb", id, "done", if (act.hasPerm(p)) "1" else "0") }
+        }
+    }
+
     /** JSON: {on, r, items:[{id,title,lat,lng,text}]} — saqlaydi va geozonalarni qayta o'rnatadi. */
     @JavascriptInterface
     fun setGeofences(json: String): String {
@@ -1112,6 +1129,7 @@ class GeoBoot : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             try { GeoFence.register(ctx) } catch (_: Exception) {}
+            try { Meet.schedule(ctx) } catch (_: Exception) {}
         }
     }
 }
