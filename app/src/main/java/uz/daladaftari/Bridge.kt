@@ -670,6 +670,32 @@ class Bridge(private val act: MainActivity) {
         }
     }
 
+    // ---------------- Kompyuterga yig'ish (Ish jadvali, Wi‑Fi) ----------------
+    private fun pcHook() { if (PcSync.onChange == null) PcSync.onChange = { emit("__pc") } }
+
+    @JavascriptInterface
+    fun pcState(): String { pcHook(); return PcSync.state(act) }
+
+    @JavascriptInterface
+    fun pcFind(id: String) { pcHook(); Thread { emit("__nb", id, "done", try { PcSync.find(act).toString() } catch (_: Exception) { "[]" }) }.start() }
+
+    @JavascriptInterface
+    fun pcPair(id: String, ip: String) { pcHook(); Thread { emit("__nb", id, "done", PcSync.pair(act, ip).toString()) }.start() }
+
+    @JavascriptInterface
+    fun pcTasks(id: String) {
+        Thread { try { emit("__nb", id, "done", PcSync.tasks(act)) } catch (e: Exception) { emit("__nb", id, "error", e.message ?: "Xato") } }.start()
+    }
+
+    @JavascriptInterface
+    fun pcPush(recId: String, json: String) { pcHook(); PcSync.push(act, recId, json) }
+
+    @JavascriptInterface
+    fun pcKick() { pcHook(); PcSync.kick(act) }
+
+    @JavascriptInterface
+    fun pcUnpair() { PcSync.unpair(act) }
+
     /** Uchrashuv eslatmalari: [{id,notifyAt,at,title,text,tel,lat,lng}] — saqlaydi va signallarni qayta o'rnatadi. */
     @JavascriptInterface
     fun setMeetings(json: String): String {
