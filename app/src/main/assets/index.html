@@ -42,6 +42,7 @@ button{cursor:pointer}
 <symbol id="i-phone" viewBox="0 0 24 24"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></symbol>
 <symbol id="i-tg" viewBox="0 0 24 24"><path fill="currentColor" d="M21.5 4.2 2.9 11.4c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.7c.3-1.3-.5-1.9-1.5-1.5zM8.9 14.1l9.6-6.1-7.6 7.4-.3 3.3z"/></symbol>
 <symbol id="i-cal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></g><circle cx="12" cy="15.5" r="1.6" fill="currentColor"/></symbol>
+<symbol id="i-pc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></g></symbol>
 <symbol id="i-ruler" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/></symbol>
 </svg>
 
@@ -150,6 +151,11 @@ div.f{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-bott
     <div class="more" id="geoMore" hidden>Masofa: <select class="in" id="geoR" style="width:auto;min-height:38px;padding:4px 10px"><option value="150">150 m</option><option value="300">300 m</option><option value="500">500 m</option><option value="1000">1 km</option></select>
       <button class="lnk" id="geoFix" hidden>Ruxsatni sozlash</button></div>
   </div>
+  <div class="geoc" id="pcCard" hidden>
+    <div class="row"><span class="ico"><svg><use href="#i-pc"/></svg></span><div style="flex:1"><b>Kompyuterga yig'ish</b><small id="pcStat">Ish jadvali bilan bog'lanmagan</small></div>
+      <button class="btn" id="pcBtn" style="min-height:38px;padding:4px 14px">Ulash</button></div>
+    <div class="more" id="pcMore" hidden><button class="lnk" id="pcAll">Hammasini yuborish</button> · <button class="lnk" id="pcImp">Ish jadvalidan olish</button> · <button class="lnk" id="pcOff">Uzish</button></div>
+  </div>
   <p class="note" id="storeNote">Ma'lumot telefonda saqlanadi. Zaxira uchun JSON eksport qiling.</p>
   <p class="note" style="text-align:center;margin:10px 0 0"><span id="verTxt"></span> · <button class="lnk" id="verChk" style="font-size:13.5px">Yangilanishni tekshirish</button></p>
 </section>
@@ -189,6 +195,7 @@ label.f .in{margin-top:4px}
   <div class="sec">
     <h3><svg><use href="#i-list"/></svg>Anketa</h3>
     <label class="f">Obyekt nomi <span class="req">*</span><input class="in" id="f-title" placeholder="Masalan: 12-maktab sport zali"></label>
+    <label class="f" id="ijRow" hidden>Ish jadvalidagi ish — ma'lumot shu ishning papkasiga yig'iladi<select class="in" id="f-ij"></select></label>
     <div class="g2">
       <label class="f">Obyekt turi<select class="in" id="f-type"></select></label>
       <label class="f">Holati<select class="in" id="f-state"></select></label>
@@ -337,6 +344,7 @@ label.f .in{margin-top:4px}
 .mrow>span:last-child b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mrow>span:last-child small{font-size:12.5px;color:var(--mute)}
 .mq{margin:-2px 0 10px}.mq .fchip{min-height:32px;font-size:13.5px;background:var(--bg)}
 .nbadge{position:absolute;top:3px;left:calc(50% + 8px);min-width:18px;height:18px;border-radius:99px;background:#e5342a;color:#fff;font:700 11px/18px Inter,sans-serif;font-style:normal;text-align:center;padding:0 5px}
+.ijl{display:grid;gap:8px;margin:12px 0}.ijt{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow)}.ijt>div{flex:1;min-width:0}.ijt b{display:block;font-size:15px}.ijt small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ijt .btn{min-height:38px;padding:4px 12px}
 .tag.m{color:#0f7f9e;background:color-mix(in srgb,#0f7f9e 13%,transparent)}
 </style>
 <section class="view" id="v-uchrashuvlar">
@@ -554,7 +562,7 @@ function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=chec
   <div class="navlinks" id="navLinks" hidden></div>
   <div class="info"><dl class="dl">${r.remind?.trim()?`<dt>Eslatma</dt><dd>🔔 ${esc(r.remind)}</dd>`:''}<dt>Mas'ul</dt><dd>${esc(r.person||'—')} ${esc(r.phone||'')}</dd><dt>Manzil</dt><dd>${esc(r.address||'—')}${r.addrAuto&&r.address?' <span class="addr-auto">· GPS bo\'yicha taxminiy</span>':''}</dd>
   <dt>GPS</dt><dd>${r.gps?`<a href="https://www.openstreetmap.org/?mlat=${+r.gps.lat}&mlon=${+r.gps.lng}#map=18/${+r.gps.lat}/${+r.gps.lng}" target="_blank" rel="noopener">${fmt(r.gps.lat)}, ${fmt(r.gps.lng)}</a>${r.gps.acc?' (±'+Math.round(r.gps.acc)+' m)':''}`:'—'}</dd>
-  ${(r.locs||[]).length?`<dt>Nuqtalar</dt><dd><div class="pts">${r.gps?`<div class="pt"><span class="n">1</span>Asosiy<button class="lnk" data-a="navp" data-i="-1">Yo'l</button></div>`:''}${r.locs.map((p,i)=>`<div class="pt"><span class="n">${i+2}</span>${esc(p.name||'Nuqta '+(i+2))}<button class="lnk" data-a="navp" data-i="${i}">Yo'l</button></div>`).join('')}</div></dd>`:''}</dl></div>
+  ${(r.locs||[]).length?`<dt>Nuqtalar</dt><dd><div class="pts">${r.gps?`<div class="pt"><span class="n">1</span>Asosiy<button class="lnk" data-a="navp" data-i="-1">Yo'l</button></div>`:''}${r.locs.map((p,i)=>`<div class="pt"><span class="n">${i+2}</span>${esc(p.name||'Nuqta '+(i+2))}<button class="lnk" data-a="navp" data-i="${i}">Yo'l</button></div>`).join('')}</div></dd>`:''}${pcLine(r)}</dl></div>
   ${meetBlk(r)}
   ${ms.length?`<div class="blk"><h3 class="h3s">O'lchovlar</h3><table><thead><tr><th>Element</th><th class="n">U×E×B</th><th class="n">Soni</th><th class="n">Natija</th></tr></thead><tbody>${ms.map(m=>{const c=calc(m);return`<tr><td>${esc(m.n||'—')}</td><td class="n">${esc([m.l,m.w,m.h].filter(x=>x!==''&&x!=null).join('×')||'—')}</td><td class="n">${esc(m.q||1)}</td><td class="n">${c.u?fmt(c.v)+' '+c.u:'—'}</td></tr>`}).join('')}</tbody></table><p class="meta" style="margin-bottom:0">Jami: ${esc(totStr(totals(ms))||'—')}</p></div>`:''}
   ${r.photos?.length>1?`<div class="blk"><h3 class="h3s">Rasmlar</h3><div class="ph">${r.photos.map((p,i)=>`<div><img src="${esc(p)}" alt="Obyekt rasmi" data-a="skphoto" data-i="${i}"></div>`).join('')}</div></div>`:''}
@@ -617,7 +625,7 @@ $('#f-type').innerHTML=TYPES.map(t=>`<option>${esc(t)}</option>`).join('');
 $('#f-state').innerHTML=STATES.map(t=>`<option>${esc(t)}</option>`).join('');
 const F=['title','type','state','person','phone','tg','address','remind','notes'];
 function fillForm(){F.forEach(k=>$('#f-'+k).value=draft[k]||'');$('#f-geo').checked=!draft.geoNo;$('#f-lat').value=draft.gps?.lat??'';$('#f-lng').value=draft.gps?.lng??'';
-  $('#formTitle').textContent=editing?'Yozuvni tahrirlash':'Yangi yozuv';showGps();renderLocs();renderMeasures();renderPhotos();renderSketches();renderVoices()}
+  $('#formTitle').textContent=editing?'Yozuvni tahrirlash':'Yangi yozuv';showGps();renderLocs();renderMeasures();renderPhotos();renderSketches();renderVoices();ijFill()}
 F.forEach(k=>$('#f-'+k).addEventListener('input',e=>{draft[k]=e.target.value;if(k==='address')draft.addrAuto=false}));
 $('#f-geo').addEventListener('change',e=>{draft.geoNo=!e.target.checked});
 /* ---------- telefon raqamini kontaktlardan tanlash ---------- */
@@ -984,7 +992,7 @@ async function syncCalls(force){if(!NATIVE||syncing)return 0;try{if(!Android.has
     if(ch){calls.sort((a,b)=>b.date-a.date);r.calls=calls;await store.put(r);n++}}}
   finally{syncing=false}
   if(n){renderList();if($('#v-tahlil').classList.contains('on'))renderStats()}return n}
-window.onAppResume=()=>{renderMeet();syncCalls();if(window.__share)window.__share();checkUpd(false);fillAddrs();window.__open();syncGeoSoon()};
+window.onAppResume=()=>{renderMeet();if(PCON()){pcRefresh();try{Android.pcKick()}catch(e){}}syncCalls();if(window.__share)window.__share();checkUpd(false);fillAddrs();window.__open();syncGeoSoon()};
 
 /* ---------- Telegram va ulashilgan ma'lumotlar ---------- */
 function tgLink(v){v=(v||'').trim();if(!v)return'';if(/^https?:\/\//.test(v))return v.startsWith('https://')?v:'';const d=v.replace(/[^\d+]/g,'');
@@ -1230,7 +1238,7 @@ function syncMeet(){if(!NATIVE||!window.Android||!Android.setMeetings)return;con
 const notifPerm=()=>new Promise(res=>{if(!NATIVE||!window.Android||!Android.notifPerm){res('1');return}const id=uid();nbWait[id]={res,rej:()=>res('0')};try{Android.notifPerm(id)}catch(e){delete nbWait[id];res('0')}});
 async function pickContactRaw(){try{if(NATIVE&&Android.pickContact)return await new Promise(res=>{const id=uid();nbWait[id]={res:v=>{try{res(JSON.parse(v))}catch(e){res({})}},rej:()=>res({})};Android.pickContact(id)});
   const c=(await navigator.contacts.select(['name','tel'],{multiple:false}))[0];return c?{name:(c.name||[])[0]||'',num:(c.tel||[])[0]||''}:{}}catch(e){return{}}}
-async function mSave(m){m.updatedAt=Date.now();await store.mPut(m);await loadM();renderMeet();renderList();syncMeet()}
+async function mSave(m){m.updatedAt=Date.now();await store.mPut(m);await loadM();renderMeet();renderList();syncMeet();if(m.recId)pcSoon(m.recId)}
 
 /* forma */
 const toDateIn=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
@@ -1310,11 +1318,108 @@ function meetBlk(r){const L=meets.filter(m=>m.recId===r.id),up=L.filter(m=>m.sta
   const row=m=>{const d=new Date(m.at);return`<button class="mrow" data-a="mopen" data-mid="${esc(m.id)}"><span class="md"><b>${d.getDate()}</b><small>${OY[d.getMonth()].slice(0,3)}</small></span><span><b>${hhmm(m.at)} · ${esc(m.topic||m.who||'Uchrashuv')}</b><small>${m.status==='plan'&&m.at>=Date.now()?esc(relT(m.at)):mPill(m)}${m.who&&m.topic?' · '+esc(m.who):''}</small></span></button>`};
   return`<div class="blk"><h3 class="h3s">Uchrashuvlar${L.length?` <span class="meta">· ${L.length}</span>`:''}</h3>${up.map(row).join('')}${pa.slice(0,3).map(row).join('')}${pa.length>3?`<p class="note">Yana ${pa.length-3} ta o'tgan uchrashuv — «Uchrashuvlar» bo'limida.</p>`:''}${L.length?'':'<p class="meta" style="margin:0 0 4px">Bu ish bo\'yicha uchrashuv hali yo\'q.</p>'}<button class="btn sup" data-a="mnew" style="width:100%;margin-top:6px"><svg><use href="#i-cal"/></svg>Uchrashuv belgilash</button></div>`}
 
+/* ---------- kompyuterga yig'ish (Ish jadvali, Wi-Fi) ---------- */
+const PCON=()=>NATIVE&&!!window.Android&&!!Android.pcState;
+let pcS={},pcTasks=[],pcTasksAt=0;const pcT={};
+try{pcTasks=JSON.parse(localStorage.getItem('dd-ijtasks')||'[]')}catch(e){}
+const pcNb=(fn,...a)=>new Promise((res,rej)=>{const id=uid();nbWait[id]={res,rej};try{Android[fn](id,...a)}catch(e){delete nbWait[id];rej(e)}});
+function pcRefresh(){if(!PCON())return;try{pcS=JSON.parse(Android.pcState())}catch(e){pcS={}}pcCard()}
+window.__pc=()=>{pcRefresh();const el=$('#pcLine');if(el&&sheet.classList.contains('on')){const r=recs.find(x=>x.id===sheet.dataset.rid);if(r)el.innerHTML=pcLineIn(r)}};
+function pcCard(){const c=$('#pcCard');if(!c)return;c.hidden=!PCON();if(c.hidden)return;
+  const on=!!pcS.paired,pc=pcS.pc||'Kompyuter';$('#pcMore').hidden=!on;$('#pcBtn').textContent=on?'Yuborish':'Ulash';
+  const t=!on?(pcS.err||'Ish jadvali (kompyuter) bilan bog\'lanmagan'):pcS.busy?pc+' · yuborilmoqda…':pcS.queue?`${pc} · navbatda ${pcS.queue} ta${pcS.err?' — '+pcS.err:''}`:`${pc} · ${pcS.last?'✓ '+fdate(pcS.last):'ulandi'}`;
+  $('#pcStat').textContent=t;$('#pcStat').style.color=on&&pcS.queue&&pcS.err?'var(--warn)':''}
+function pcLineIn(r){const x=(pcS.res||{})[r.id];
+  if(x)return`📁 ${esc(x.task||'Umumiy papka')} <span class="addr-auto">· ✓ ${esc(fdate(x.at))}</span><span class="note" style="display:block;word-break:break-all">${esc(x.dir)}</span>`;
+  return r.sample?'— (namuna yuborilmaydi)':'Hali yuborilmagan'+(pcS.busy?' · yuborilmoqda…':pcS.queue?' · navbatda':'')}
+const pcLine=r=>PCON()&&pcS.paired?`<dt>Kompyuter</dt><dd id="pcLine">${pcLineIn(r)}</dd>`:'';
+
+/* ish uchun fayllar: malumot.txt, malumot.json, rasmlar, eskizlar, ovozlar, fayllar, uchrashuvlar */
+function pcFiles(r){const F=[],L=[],n2=i=>String(i+1).padStart(2,'0'),T=s=>'\ufeff'+String(s).replace(/\r?\n/g,'\r\n');
+  const ext=d=>{const m=(/^data:([^;,]+)/.exec(d||'')||[])[1]||'';return/png/.test(m)?'png':/webp/.test(m)?'webp':/jpe?g/.test(m)?'jpg':/mp4|m4a|aac/.test(m)?'m4a':/ogg|opus/.test(m)?'ogg':/webm/.test(m)?'webm':/mpeg/.test(m)?'mp3':/wav/.test(m)?'wav':/pdf/.test(m)?'pdf':'bin'};
+  const ms=r.measures||[],tot=totStr(totals(ms)),title=r.title||'Nomsiz';
+  L.push(title,'='.repeat(Math.min(60,title.length)),'',`Turi: ${r.type||'—'}`,`Holati: ${r.state||'—'}${r.doneAt?' (tugallangan: '+fdate(r.doneAt)+')':''}`,`Yaratilgan: ${fdate(r.createdAt)}`);
+  if(r.person||r.phone)L.push(`Mas'ul: ${r.person||'—'} ${r.phone||''}`.trim());
+  if(r.tg)L.push('Telegram: '+r.tg);
+  L.push('Manzil: '+(r.address||'—')+(r.addrAuto&&r.address?' (GPS bo\'yicha taxminiy)':''));
+  if(r.gps)L.push(`GPS: ${r.gps.lat}, ${r.gps.lng}${r.gps.acc?' (±'+Math.round(r.gps.acc)+' m)':''}`,`Xarita: https://maps.google.com/?q=${r.gps.lat},${r.gps.lng}`);
+  (r.locs||[]).forEach((p,i)=>L.push(`Nuqta ${i+2}${p.name?' — '+p.name:''}: ${p.lat}, ${p.lng}  https://maps.google.com/?q=${p.lat},${p.lng}`));
+  if(r.remind?.trim())L.push('Eslatma: '+r.remind.trim());
+  if(ms.length){L.push('','O\'LCHOVLAR');ms.forEach((m,i)=>{const c=calc(m);L.push(`${i+1}. ${m.n||'—'}: ${[m.l,m.w,m.h].filter(x=>x!==''&&x!=null).join(' × ')||'—'} × ${m.q||1} = ${c.u?fmt(c.v)+' '+c.u:'—'}`)});if(tot)L.push('Jami: '+tot)}
+  if(r.notes?.trim())L.push('','IZOH',r.notes.trim());
+  (r.photos||[]).forEach((d,i)=>F.push({p:`rasmlar/rasm_${n2(i)}.${ext(d)}`,data:d}));
+  (r.sketches||[]).forEach((k,i)=>{if(k.img)F.push({p:`eskizlar/eskiz_${n2(i)}.${ext(k.img)}`,data:k.img})});
+  if((r.voices||[]).length){L.push('','OVOZLI YOZUVLAR');r.voices.forEach((v,i)=>{const p=`ovozlar/ovoz_${n2(i)}.${ext(v.data)}`;F.push({p,data:v.data});if(v.text)F.push({p:`ovozlar/ovoz_${n2(i)}.txt`,text:T(v.text)});L.push(`${i+1}. ${fdate(v.date)} · ${fdur(v.dur)} — ${p}`);if(v.text)L.push('   '+v.text)})}
+  (r.audios||[]).forEach((a,i)=>{if(a.data)F.push({p:`ovozlar/telegram_${n2(i)}.${ext(a.data)}`,data:a.data})});
+  const used=new Set();(r.files||[]).forEach((f,i)=>{if(!f.data)return;let n=f.name||('fayl_'+n2(i)+'.'+ext(f.data));if(used.has(n))n=n2(i)+'_'+n;used.add(n);F.push({p:'fayllar/'+n,data:f.data})});
+  if((r.msgs||[]).length){L.push('','YOZISHMALAR');r.msgs.forEach(m=>L.push(`[${fdate(m.date)}${m.src?' · '+m.src:''}]`,m.text||'',''))}
+  const C=(r.calls||[]).filter(c=>c.text);if(C.length){L.push('','QO\'NG\'IROQLAR');C.forEach(c=>L.push(`[${fdate(c.date)}]`,c.text,''))}
+  (r.audios||[]).forEach((a,i)=>{if(a.text)L.push(`Telegram ovoz ${i+1}: ${a.text}`)});
+  if(r.ai)L.push('','AI XULOSA',r.ai);
+  const M=meets.filter(m=>m.recId===r.id).sort((a,b)=>a.at-b.at);
+  if(M.length){const U=['UCHRASHUVLAR — '+title,''];
+    M.forEach(m=>{U.push(`${toDateIn(m.at)} ${hhmm(m.at)} · ${(MST[m.status]||MST.plan)[0]} · ${m.topic||'Uchrashuv'}`);if(m.who)U.push('  Kim bilan: '+m.who+(m.phone?' '+m.phone:''));if(m.place)U.push('  Joy: '+m.place);if(m.notes)U.push('  Kun tartibi: '+m.notes);if(m.result)U.push('  Natija: '+m.result);
+      (m.voices||[]).forEach((v,k)=>{const p=`ovozlar/uchrashuv_${toDateIn(m.at)}_${n2(k)}.${ext(v.data)}`;F.push({p,data:v.data});U.push('  Ovoz: '+p+(v.text?' — '+v.text:''))});U.push('')});
+    F.push({p:'uchrashuvlar.txt',text:T(U.join('\n'))});L.push('','Uchrashuvlar: '+M.length+' ta — uchrashuvlar.txt')}
+  L.push('','— Dala daftari');
+  F.unshift({p:'malumot.txt',text:T(L.join('\n'))});
+  if(r.gps)F.push({p:'Xaritada.url',text:`[InternetShortcut]\r\nURL=https://maps.google.com/?q=${r.gps.lat},${r.gps.lng}\r\n`});
+  const J={...r,photos:(r.photos||[]).map((d,i)=>`rasmlar/rasm_${n2(i)}.${ext(d)}`),sketches:(r.sketches||[]).map((k,i)=>({...k,img:`eskizlar/eskiz_${n2(i)}.${ext(k.img)}`,bg:k.bg?'(rasm)':null})),
+    voices:(r.voices||[]).map((v,i)=>({...v,data:`ovozlar/ovoz_${n2(i)}.${ext(v.data)}`})),files:(r.files||[]).map(f=>({...f,data:undefined})),audios:(r.audios||[]).map(a=>({...a,data:undefined})),
+    meetings:M.map(m=>({...m,voices:(m.voices||[]).length}))};
+  F.push({p:'malumot.json',text:JSON.stringify(J,null,1)});
+  return F}
+function pcSend(r){if(!PCON()||!pcS.paired||!r||r.sample)return false;
+  try{Android.pcPush(r.id,JSON.stringify({rec:{id:r.id,title:r.title||'',taskId:r.ijTask?.id||''},files:pcFiles(r)}));return true}catch(e){toast('Kompyuterga yuborib bo\'lmadi');return false}}
+function pcSoon(id){if(!PCON()||!pcS.paired||!id)return;clearTimeout(pcT[id]);pcT[id]=setTimeout(()=>{delete pcT[id];pcSend(recs.find(r=>r.id===id))},1500)}
+const _sPut=store.put.bind(store);store.put=async o=>{await _sPut(o);if(o&&o.id)pcSoon(o.id)};
+function pcAll(){const L=recs.filter(r=>!r.sample);let n=0;L.forEach(r=>{if(pcSend(r))n++});toast(n?n+' ta ish kompyuterga yuborilmoqda':'Yuboriladigan ish yo\'q')}
+async function pcLoadTasks(silent){if(!PCON()||!pcS.paired)return;try{const j=JSON.parse(await pcNb('pcTasks'));pcTasks=j.tasks||[];pcTasksAt=Date.now();try{localStorage.setItem('dd-ijtasks',JSON.stringify(pcTasks))}catch(e){}}catch(e){if(!silent)toast(e.message||'Kompyuter topilmadi')}pcRefresh()}
+function pcPick(L){return new Promise(res=>{$('#sheetBody').innerHTML=`<div class="grab"></div><h2>Qaysi kompyuter?</h2><div class="picklist">${L.map((c,i)=>`<button class="btn" data-pci="${i}">💻 ${esc(c.pc)} · ${esc(c.ip)}</button>`).join('')}</div>`;
+  sheet.dataset.rid='pcpick';sheet.classList.add('on');let done=false;
+  $('#sheetBody').onclick=e=>{const b=e.target.closest('[data-pci]');if(!b)return;done=true;sheet.classList.remove('on');res(L[+b.dataset.pci])};
+  const ob=new MutationObserver(()=>{if(!sheet.classList.contains('on')){ob.disconnect();if(!done)res(null)}});ob.observe(sheet,{attributes:true,attributeFilter:['class']})})}
+async function pcConnect(){const b=$('#pcBtn');b.disabled=true;$('#pcStat').textContent='Kompyuter qidirilmoqda… (10 soniyagacha)';
+  try{const L=JSON.parse(await pcNb('pcFind'));
+    if(!L.length){toast('Topilmadi. Kompyuterda Ish jadvali 2.6 ochiq va telefon bilan bitta Wi‑Fi\'da bo\'lsin');pcRefresh();return}
+    const pc=L.length>1?await pcPick(L):L[0];if(!pc){pcRefresh();return}
+    $('#pcStat').textContent=`${pc.pc} topildi — kompyuterda «Ha»ni bosing`;toast('Kompyuter ekranida «Ruxsat berasizmi?» chiqdi — «Ha»ni bosing');
+    const r=JSON.parse(await pcNb('pcPair',pc.ip));
+    if(!r.ok){toast(r.err||'Ulanmadi');pcRefresh();return}
+    pcRefresh();toast('Ulandi: '+(r.pc||pc.pc));await pcLoadTasks(true);pcAll()}
+  catch(e){toast('Xato: '+(e?.message||e))}finally{b.disabled=false}}
+$('#pcBtn').addEventListener('click',()=>{if(pcS.paired)pcAll();else pcConnect()});
+$('#pcAll').addEventListener('click',pcAll);
+$('#pcOff').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Rostdan uzilsinmi?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Uzish'},3000);return}try{Android.pcUnpair()}catch(x){}pcRefresh();toast('Kompyuterdan uzildi')});
+
+/* ish jadvalidagi ishni tanlash (forma) */
+const CYR={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo','ж':'j','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'x','ц':'ts','ч':'ch','ш':'sh','щ':'sh','ъ':'','ы':'i','ь':'','э':'e','ю':'yu','я':'ya','ў':'o','қ':'q','ғ':'g','ҳ':'h',"'":'','‘':'','’':'','ʻ':'','ʼ':'','`':''};
+const ijNorm=s=>[...String(s||'').toLowerCase()].map(c=>CYR[c]??(/[\p{L}\p{N}]/u.test(c)?c:' ')).join('').replace(/\s+/g,' ').trim();
+function ijFill(){const row=$('#ijRow');if(!row)return;row.hidden=!(PCON()&&pcS.paired);if(row.hidden)return;
+  if(Date.now()-pcTasksAt>300000)pcLoadTasks(true).then(()=>{if(!row.hidden&&document.activeElement!==$('#f-ij'))ijOpts()});
+  ijOpts()}
+function ijOpts(){const cur=draft?.ijTask?.id||'',L=pcTasks.filter(t=>!t.done||t.id===cur);
+  $('#f-ij').innerHTML=`<option value="">Avtomatik — nomi bo'yicha</option>${L.map(t=>`<option value="${esc(t.id)}"${t.id===cur?' selected':''}>${esc(t.t)}${t.wait?' ⏸':''}${t.ok?'':' (papka topilmadi)'}</option>`).join('')}${cur&&!L.some(t=>t.id===cur)?`<option value="${esc(cur)}" selected>${esc(draft.ijTask.t||cur)}</option>`:''}`}
+$('#f-ij').addEventListener('change',e=>{const t=pcTasks.find(x=>x.id===e.target.value);draft.ijTask=t?{id:t.id,t:t.t}:null});
+
+/* ish jadvalidagi papkali ishlarni Dala daftariga olish */
+async function pcImport(){await pcLoadTasks(false);const draw=()=>{const linked=new Set(recs.map(r=>r.ijTask?.id).filter(Boolean)),names=new Set(recs.map(r=>ijNorm(r.title)));
+  const L=pcTasks.filter(t=>!t.done);
+  $('#sheetBody').innerHTML=`<div class="grab"></div><div class="bar" style="justify-content:space-between;flex-wrap:nowrap;margin:0"><h2>Ish jadvalidagi ishlar</h2><button class="btn ghost" data-a="close" aria-label="Yopish">✕</button></div>
+  <p class="note">Kompyuterda papka biriktirilgan ${L.length} ta faol ish. Dala daftarida yo'qlarini qo'shing — keyin ularning rasm, o'lchov va ovozlari o'sha papkaga yig'iladi.</p>
+  <div class="ijl">${L.length?L.map(t=>{const has=linked.has(t.id)||names.has(ijNorm(t.t));return`<div class="ijt"><div><b>${esc(t.t)}${t.wait?' ⏸':''}</b><small>${esc(t.folder)}</small></div>${has?'<span class="pill" style="color:#15803d;background:color-mix(in srgb,#15803d 13%,transparent)">✓ Bor</span>':`<button class="btn sup" data-ijadd="${esc(t.id)}">Qo'shish</button>`}</div>`}).join(''):'<p class="meta">Papka biriktirilgan ish topilmadi.</p>'}</div>`};
+  draw();sheet.dataset.rid='ijimp';sheet.classList.add('on');sheet.firstElementChild.scrollTop=0;
+  $('#sheetBody').onclick=async e=>{if(e.target.closest('[data-a="close"]')){sheet.classList.remove('on');return}const b=e.target.closest('[data-ijadd]');if(!b)return;const t=pcTasks.find(x=>x.id===b.dataset.ijadd);if(!t)return;
+    const r=blank();Object.assign(r,{title:t.t,state:STATES[1],measures:[],ijTask:{id:t.id,t:t.t},createdAt:Date.now(),updatedAt:Date.now()});
+    await store.put(r);await load();renderList();draw();toast('Qo\'shildi: '+t.t)}}
+$('#pcImp').addEventListener('click',pcImport);
+setInterval(()=>{if(PCON()&&document.visibilityState==='visible')pcRefresh()},20000);
+
 /* ---------- routing ---------- */
 const VIEWS=['yozuvlar','uchrashuvlar','yangi','tahlil'];
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'yozuvlar';
   VIEWS.forEach(x=>{$('#v-'+x).classList.toggle('on',x===v)});document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
-  if(v==='tahlil')renderStats();if(v==='yozuvlar')renderList();if(v==='uchrashuvlar')renderMeet();window.scrollTo(0,0)}
+  if(v==='tahlil')renderStats();if(v==='yozuvlar')renderList();if(v==='uchrashuvlar')renderMeet();if(v==='yangi'&&window.ijFill)ijFill();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 window.dalaBack=()=>{if(vr){vr.stop();return true}if(dk){try{Android.dictStop(false)}catch(e){}return true}if(!$('#skw').hidden){closeSketch();return true}if(sheet.classList.contains('on')){sheet.classList.remove('on');return true}if((location.hash||'#yozuvlar')!=='#yozuvlar'){location.hash='yozuvlar';return true}return false};
 const renderAll=()=>{renderList();mBadge();if($('#v-tahlil').classList.contains('on'))renderStats()};
@@ -1331,7 +1436,7 @@ addEventListener('online',net);addEventListener('offline',net);
   draft=blank();fillForm();route();
   if(!NATIVE)$('#verChk').hidden=true;
   $('#pickTel').hidden=!canPick();
-  if(NATIVE){micSetup();nanoInit();syncCalls();window.__share();try{$('#verTxt').textContent='Versiya 1.0.'+Android.appVersion()}catch(e){}setTimeout(()=>checkUpd(false),2500);setTimeout(fillAddrs,4000);window.__open();syncGeo();syncMeet()}
+  if(NATIVE){micSetup();nanoInit();syncCalls();window.__share();try{$('#verTxt').textContent='Versiya 1.0.'+Android.appVersion()}catch(e){}setTimeout(()=>checkUpd(false),2500);setTimeout(fillAddrs,4000);window.__open();syncGeo();syncMeet();if(PCON()){pcRefresh();try{Android.pcKick()}catch(e){}}}
   else if(window.claude&&claude.use){
     claude.use('dictation').then(d=>{dict=d;micSetup()}).catch(()=>micSetup());
     claude.use('downloads').then(d=>{downloads=d}).catch(()=>{});
