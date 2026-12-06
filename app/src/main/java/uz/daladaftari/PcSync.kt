@@ -176,6 +176,68 @@ object PcSync {
         return false
     }
 
+    // ---------------- Kompyuterdan so'rov (Ish jadvalida papka bosilganda) ----------------
+    const val PHONE_PORT = 47821
+    @Volatile private var serverOn = false
+    var onPoke: ((String, String) -> Unit)? = null
+
+    fun startServer(ctx: Context) {
+        if (serverOn) return
+        serverOn = true
+        val app = ctx.applicationContext
+        Thread {
+            try {
+                java.net.ServerSocket(PHONE_PORT).use { ss ->
+                    while (true) {
+                        val c = ss.accept()
+                        Thread { try { c.use { poke(app, it) } } catch (_: Exception) {} }.start()
+                    }
+                }
+            } catch (_: Exception) { serverOn = false }
+        }.apply { isDaemon = true; name = "DalaPoke" }.start()
+    }
+
+    private fun poke(ctx: Context, c: java.net.Socket) {
+        c.soTimeout = 5000
+        val ins = c.getInputStream()
+        val hb = java.io.ByteArrayOutputStream()
+        var last4 = 0
+        while (true) {
+            val b = ins.read()
+            if (b < 0) return
+            hb.write(b)
+            last4 = (last4 shl 8) or b
+            if (last4 == 0x0D0A0D0A) break
+            if (hb.size() > 16384) return
+        }
+        val lines = hb.toString("UTF-8").split("\r\n")
+        var len = 0
+        var tok = ""
+        for (l in lines.drop(1)) {
+            val k = l.indexOf(':')
+            if (k <= 0) continue
+            val name = l.substring(0, k).trim().lowercase()
+            val v = l.substring(k + 1).trim()
+            if (name == "content-length") len = v.toIntOrNull() ?: 0
+            if (name == "x-token") tok = v
+        }
+        if (len < 0 || len > 65536) return
+        val body = ByteArray(len)
+        var got = 0
+        while (got < len) { val n = ins.read(body, got, len - got); if (n <= 0) return; got += n }
+        val mine = token(ctx)
+        val ok = mine.isNotEmpty() && tok == mine
+        val out = c.getOutputStream()
+        val resp = if (ok) "{\"ok\":true}" else "{\"err\":\"token\"}"
+        out.write(("HTTP/1.1 " + (if (ok) "200 OK" else "401 Unauthorized") + "\r\nContent-Type: application/json\r\nContent-Length: " + resp.length + "\r\nConnection: close\r\n\r\n" + resp).toByteArray())
+        out.flush()
+        if (!ok) return
+        // Kompyuterning hozirgi manzili shu ulanishdan ma'lum
+        c.inetAddress?.hostAddress?.let { ip -> if (ip != host(ctx)) p(ctx).edit().putString("host", ip).apply() }
+        val j = try { JSONObject(String(body, Charsets.UTF_8)) } catch (_: Exception) { JSONObject() }
+        main.post { try { onPoke?.invoke(j.optString("task"), j.optString("t")) } catch (_: Exception) {}; kick(ctx) }
+    }
+
     // ---------------- Navbat ----------------
     private fun safe(id: String) = id.replace(Regex("[^A-Za-z0-9_.-]"), "_").take(60)
 
