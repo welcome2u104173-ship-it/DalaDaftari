@@ -698,6 +698,11 @@ class Bridge(private val act: MainActivity) {
     fun pcPush(recId: String, json: String) { pcHook(); PcSync.push(act, recId, json) }
 
     @JavascriptInterface
+    fun pcCall(id: String, method: String, path: String, body: String) {
+        Thread { try { emit("__nb", id, "done", PcSync.call(act, method, path, body)) } catch (e: Exception) { emit("__nb", id, "error", e.message ?: "Xato") } }.start()
+    }
+
+    @JavascriptInterface
     fun pcKick() { pcHook(); PcSync.kick(act) }
 
     @JavascriptInterface
