@@ -196,6 +196,7 @@ label.f .in{margin-top:4px}
     <h3><svg><use href="#i-list"/></svg>Anketa</h3>
     <label class="f">Obyekt nomi <span class="req">*</span><input class="in" id="f-title" placeholder="Masalan: 12-maktab sport zali"></label>
     <label class="f" id="ijRow" hidden>Ish jadvalidagi ish — ma'lumot shu ishning papkasiga yig'iladi<select class="in" id="f-ij"></select></label>
+    <label class="f" id="whoRow" hidden>Mas'ul xodim (Ish jadvalidagi xodimlar)<select class="in" id="f-who"></select></label>
     <div class="g2">
       <label class="f">Obyekt turi<select class="in" id="f-type"></select></label>
       <label class="f">Holati<select class="in" id="f-state"></select></label>
@@ -345,6 +346,9 @@ label.f .in{margin-top:4px}
 .mq{margin:-2px 0 10px}.mq .fchip{min-height:32px;font-size:13.5px;background:var(--bg)}
 .nbadge{position:absolute;top:3px;left:calc(50% + 8px);min-width:18px;height:18px;border-radius:99px;background:#e5342a;color:#fff;font:700 11px/18px Inter,sans-serif;font-style:normal;text-align:center;padding:0 5px}
 .ijl{display:grid;gap:8px;margin:12px 0}.ijt{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow)}.ijt>div{flex:1;min-width:0}.ijt b{display:block;font-size:15px}.ijt small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ijt .btn{min-height:38px;padding:4px 12px}
+.hubrow{display:flex;gap:12px;align-items:center}.hubrow b{display:block;font-size:15.5px}.hubrow small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.tmbtn{flex:none;width:54px;height:54px;border-radius:50%;border:0;background:#15803d;color:#fff;font-size:22px;box-shadow:var(--shadow)}.tmbtn.on{background:#c2410c}
+.tmline{margin-top:8px;font-size:13.5px;color:var(--mute);font-variant-numeric:tabular-nums}.tag.run{color:#fff;background:#15803d}
 .tag.m{color:#0f7f9e;background:color-mix(in srgb,#0f7f9e 13%,transparent)}
 </style>
 <section class="view" id="v-uchrashuvlar">
@@ -532,7 +536,7 @@ function renderList(){
   $('#list').innerHTML=L.length?L.map(r=>{const iss=check(r,recs),nb=iss.filter(i=>i.sev==='b').length,nw=iss.filter(i=>i.sev==='w').length,t=totStr(totals(r.measures||[]));
     return `<button class="card${isArch(r)?' arch':''}" data-id="${esc(r.id)}">${(r.photos?.[0]||r.sketches?.[0]?.img)?`<img class="thumb" src="${esc(r.photos?.[0]||r.sketches[0].img)}" alt="">`:`<span class="thumb"><svg><use href="#i-cam"/></svg></span>`}
     <span><h3>${esc(r.title||'Nomsiz')}</h3><span class="meta">${isArch(r)?`${stPill(r.state)} ${esc(r.type)} · ✓ ${esc(fdate(r.doneAt||r.updatedAt||r.createdAt))}`:`${stPill(r.state)} ${esc(r.type)} · ${esc(fdate(r.createdAt))}`}</span>
-    <span class="tags">${r.sample?'<span class="tag s">Namuna</span>':''}${r.gps?'<span class="tag">GPS</span>':''}${r.photos?.length?`<span class="tag">${r.photos.length} rasm</span>`:''}${r.sketches?.length?`<span class="tag">✏ ${r.sketches.length}</span>`:''}${(n=>n?`<span class="tag m">🗓 ${n}</span>`:'')(meets.filter(m=>m.recId===r.id&&m.status==='plan'&&m.at>=Date.now()).length)}${r.voices?.length?`<span class="tag">🎙 ${r.voices.length}</span>`:''}${r.files?.length?`<span class="tag">📎 ${r.files.length}</span>`:''}${r.calls?.length?`<span class="tag">📞 ${r.calls.length}</span>`:''}${(r.msgs?.length||r.audios?.length)?`<span class="tag">✈ ${(r.msgs?.length||0)+(r.audios?.length||0)}</span>`:''}${t?`<span class="tag">${esc(t)}</span>`:''}${nb?`<span class="tag b">${nb} xato</span>`:''}${nw?`<span class="tag w">${nw} ogohl.</span>`:''}</span></span></button>`}).join('')
+    <span class="tags">${r.sample?'<span class="tag s">Namuna</span>':''}${pcRun&&r.ijTask?.id===pcRun.id?'<span class="tag run">⏱ ishlayapti</span>':''}${r.gps?'<span class="tag">GPS</span>':''}${r.photos?.length?`<span class="tag">${r.photos.length} rasm</span>`:''}${r.sketches?.length?`<span class="tag">✏ ${r.sketches.length}</span>`:''}${(n=>n?`<span class="tag m">🗓 ${n}</span>`:'')(meets.filter(m=>m.recId===r.id&&m.status==='plan'&&m.at>=Date.now()).length)}${r.voices?.length?`<span class="tag">🎙 ${r.voices.length}</span>`:''}${r.files?.length?`<span class="tag">📎 ${r.files.length}</span>`:''}${r.calls?.length?`<span class="tag">📞 ${r.calls.length}</span>`:''}${(r.msgs?.length||r.audios?.length)?`<span class="tag">✈ ${(r.msgs?.length||0)+(r.audios?.length||0)}</span>`:''}${t?`<span class="tag">${esc(t)}</span>`:''}${nb?`<span class="tag b">${nb} xato</span>`:''}${nw?`<span class="tag w">${nw} ogohl.</span>`:''}</span></span></button>`}).join('')
     :`<div class="empty">${showArch&&!q?'Arxiv bo\'sh. Tugallangan ishlar shu yerga o\'tadi.':!showArch&&recs.length&&!q&&filt==='Hammasi'&&recs.every(isArch)?'Barcha ishlar tugallangan 🎉 Ular «Arxiv» bo\'limida.':recs.length?'Hech narsa topilmadi.':'<svg style="width:56px;height:56px;color:var(--sup);opacity:.6"><use href="#i-list"/></svg><p>Hali yozuv yo\'q.</p><a class="btn pri" href="#yangi">Birinchi obyektni qo\'shish</a>'}</div>`;
 }
 $('#q').addEventListener('input',renderList);
@@ -563,7 +567,7 @@ function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=chec
   <div class="info"><dl class="dl">${r.remind?.trim()?`<dt>Eslatma</dt><dd>🔔 ${esc(r.remind)}</dd>`:''}<dt>Mas'ul</dt><dd>${esc(r.person||'—')} ${esc(r.phone||'')}</dd><dt>Manzil</dt><dd>${esc(r.address||'—')}${r.addrAuto&&r.address?' <span class="addr-auto">· GPS bo\'yicha taxminiy</span>':''}</dd>
   <dt>GPS</dt><dd>${r.gps?`<a href="https://www.openstreetmap.org/?mlat=${+r.gps.lat}&mlon=${+r.gps.lng}#map=18/${+r.gps.lat}/${+r.gps.lng}" target="_blank" rel="noopener">${fmt(r.gps.lat)}, ${fmt(r.gps.lng)}</a>${r.gps.acc?' (±'+Math.round(r.gps.acc)+' m)':''}`:'—'}</dd>
   ${(r.locs||[]).length?`<dt>Nuqtalar</dt><dd><div class="pts">${r.gps?`<div class="pt"><span class="n">1</span>Asosiy<button class="lnk" data-a="navp" data-i="-1">Yo'l</button></div>`:''}${r.locs.map((p,i)=>`<div class="pt"><span class="n">${i+2}</span>${esc(p.name||'Nuqta '+(i+2))}<button class="lnk" data-a="navp" data-i="${i}">Yo'l</button></div>`).join('')}</div></dd>`:''}${pcLine(r)}</dl></div>
-  ${meetBlk(r)}
+  ${hubBlk(r)}${meetBlk(r)}
   ${ms.length?`<div class="blk"><h3 class="h3s">O'lchovlar</h3><table><thead><tr><th>Element</th><th class="n">U×E×B</th><th class="n">Soni</th><th class="n">Natija</th></tr></thead><tbody>${ms.map(m=>{const c=calc(m);return`<tr><td>${esc(m.n||'—')}</td><td class="n">${esc([m.l,m.w,m.h].filter(x=>x!==''&&x!=null).join('×')||'—')}</td><td class="n">${esc(m.q||1)}</td><td class="n">${c.u?fmt(c.v)+' '+c.u:'—'}</td></tr>`}).join('')}</tbody></table><p class="meta" style="margin-bottom:0">Jami: ${esc(totStr(totals(ms))||'—')}</p></div>`:''}
   ${r.photos?.length>1?`<div class="blk"><h3 class="h3s">Rasmlar</h3><div class="ph">${r.photos.map((p,i)=>`<div><img src="${esc(p)}" alt="Obyekt rasmi" data-a="skphoto" data-i="${i}"></div>`).join('')}</div></div>`:''}
   ${(r.sketches||[]).length?`<div class="blk"><h3 class="h3s">Eskizlar</h3><div class="ph">${r.sketches.map((k,i)=>`<div><img src="${esc(k.img)}" alt="Eskiz ${i+1}" data-a="skedit" data-i="${i}"></div>`).join('')}</div></div>`:''}
@@ -579,6 +583,7 @@ function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=chec
   sheet.classList.add('on');if(top0)sheet.firstElementChild.scrollTop=0;
   $('#sheetBody').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
     if(a==='close')sheet.classList.remove('on');
+    if(a==='tmgo'||a==='tmstop'){hubTimer(r,a==='tmgo');return}
     if(a==='mnew'){openMeetForm({recId:r.id,who:r.person||'',phone:phones(r)[0]||''});return}
     if(a==='mopen'){openMeet(e.target.closest('[data-mid]').dataset.mid);return}
     if(a==='edit'){sheet.classList.remove('on');startEdit(r)}
@@ -1342,6 +1347,7 @@ function pcFiles(r){const F=[],L=[],n2=i=>String(i+1).padStart(2,'0'),T=s=>'\ufe
   const ms=r.measures||[],tot=totStr(totals(ms)),title=r.title||'Nomsiz';
   L.push(title,'='.repeat(Math.min(60,title.length)),'',`Turi: ${r.type||'—'}`,`Holati: ${r.state||'—'}${r.doneAt?' (tugallangan: '+fdate(r.doneAt)+')':''}`,`Yaratilgan: ${fdate(r.createdAt)}`);
   if(r.person||r.phone)L.push(`Mas'ul: ${r.person||'—'} ${r.phone||''}`.trim());
+  if(staffName(recWho(r)))L.push('Mas\'ul xodim (Ish jadvali): '+staffName(recWho(r)));
   if(r.tg)L.push('Telegram: '+r.tg);
   L.push('Manzil: '+(r.address||'—')+(r.addrAuto&&r.address?' (GPS bo\'yicha taxminiy)':''));
   if(r.gps)L.push(`GPS: ${r.gps.lat}, ${r.gps.lng}${r.gps.acc?' (±'+Math.round(r.gps.acc)+' m)':''}`,`Xarita: https://maps.google.com/?q=${r.gps.lat},${r.gps.lng}`);
@@ -1373,10 +1379,10 @@ function pcFiles(r){const F=[],L=[],n2=i=>String(i+1).padStart(2,'0'),T=s=>'\ufe
   return F}
 function pcSend(r){if(!PCON()||!pcS.paired||!r||r.sample)return false;
   try{Android.pcPush(r.id,JSON.stringify({rec:{id:r.id,title:r.title||'',taskId:r.ijTask?.id||''},files:pcFiles(r)}));return true}catch(e){toast('Kompyuterga yuborib bo\'lmadi');return false}}
-function pcSoon(id){if(!PCON()||!pcS.paired||!id)return;clearTimeout(pcT[id]);pcT[id]=setTimeout(()=>{delete pcT[id];pcSend(recs.find(r=>r.id===id))},1500)}
+function pcSoon(id){if(!PCON()||!pcS.paired||!id)return;clearTimeout(pcT[id]);pcT[id]=setTimeout(async()=>{delete pcT[id];const r=recs.find(x=>x.id===id);if(!r)return;try{await pcLink(r)}catch(e){}pcSend(recs.find(x=>x.id===id)||r)},1500)}
 const _sPut=store.put.bind(store);store.put=async o=>{await _sPut(o);if(o&&o.id)pcSoon(o.id)};
 function pcAll(){const L=recs.filter(r=>!r.sample);let n=0;L.forEach(r=>{if(pcSend(r))n++});toast(n?n+' ta ish kompyuterga yuborilmoqda':'Yuboriladigan ish yo\'q')}
-async function pcLoadTasks(silent){if(!PCON()||!pcS.paired)return;try{const j=JSON.parse(await pcNb('pcTasks'));pcTasks=j.tasks||[];pcTasksAt=Date.now();try{localStorage.setItem('dd-ijtasks',JSON.stringify(pcTasks))}catch(e){}}catch(e){if(!silent)toast(e.message||'Kompyuter topilmadi')}pcRefresh()}
+async function pcLoadTasks(silent){if(!PCON()||!pcS.paired)return;try{const j=JSON.parse(await pcNb('pcTasks'));pcTasks=j.tasks||[];pcTasksAt=Date.now();if(j.staff){pcStaff=j.staff;try{localStorage.setItem('dd-ijstaff',JSON.stringify(pcStaff))}catch(e){}}if(j.hub)hubMark();try{localStorage.setItem('dd-ijtasks',JSON.stringify(pcTasks))}catch(e){}}catch(e){if(!silent)toast(e.message||'Kompyuter topilmadi')}pcRefresh()}
 function pcPick(L){return new Promise(res=>{$('#sheetBody').innerHTML=`<div class="grab"></div><h2>Qaysi kompyuter?</h2><div class="picklist">${L.map((c,i)=>`<button class="btn" data-pci="${i}">💻 ${esc(c.pc)} · ${esc(c.ip)}</button>`).join('')}</div>`;
   sheet.dataset.rid='pcpick';sheet.classList.add('on');let done=false;
   $('#sheetBody').onclick=e=>{const b=e.target.closest('[data-pci]');if(!b)return;done=true;sheet.classList.remove('on');res(L[+b.dataset.pci])};
@@ -1410,25 +1416,74 @@ $('#pcOff').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.s
 /* ish jadvalidagi ishni tanlash (forma) */
 const CYR={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo','ж':'j','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'x','ц':'ts','ч':'ch','ш':'sh','щ':'sh','ъ':'','ы':'i','ь':'','э':'e','ю':'yu','я':'ya','ў':'o','қ':'q','ғ':'g','ҳ':'h',"'":'','‘':'','’':'','ʻ':'','ʼ':'','`':''};
 const ijNorm=s=>[...String(s||'').toLowerCase()].map(c=>CYR[c]??(/[\p{L}\p{N}]/u.test(c)?c:' ')).join('').replace(/\s+/g,' ').trim();
-function ijFill(){const row=$('#ijRow');if(!row)return;row.hidden=!(PCON()&&pcS.paired);if(row.hidden)return;
-  if(Date.now()-pcTasksAt>300000)pcLoadTasks(true).then(()=>{if(!row.hidden&&document.activeElement!==$('#f-ij'))ijOpts()});
-  ijOpts()}
+function ijFill(){const row=$('#ijRow');if(!row)return;row.hidden=!(PCON()&&pcS.paired);if(row.hidden){whoOpts();return}
+  if(Date.now()-pcTasksAt>300000)pcLoadTasks(true).then(()=>{if(!row.hidden&&document.activeElement!==$('#f-ij'))ijOpts();if(document.activeElement!==$('#f-who'))whoOpts()});
+  ijOpts();whoOpts()}
 function ijOpts(){const cur=draft?.ijTask?.id||'',L=pcTasks.filter(t=>!t.done||t.id===cur);
-  $('#f-ij').innerHTML=`<option value="">Avtomatik — nomi bo'yicha</option>${L.map(t=>`<option value="${esc(t.id)}"${t.id===cur?' selected':''}>${esc(t.t)}${t.wait?' ⏸':''}${t.ok?'':' (papka topilmadi)'}</option>`).join('')}${cur&&!L.some(t=>t.id===cur)?`<option value="${esc(cur)}" selected>${esc(draft.ijTask.t||cur)}</option>`:''}`}
-$('#f-ij').addEventListener('change',e=>{const t=pcTasks.find(x=>x.id===e.target.value);draft.ijTask=t?{id:t.id,t:t.t}:null});
+  $('#f-ij').innerHTML=`<option value="">Avtomatik — nomi bo'yicha</option>${L.map(t=>`<option value="${esc(t.id)}"${t.id===cur?' selected':''}>${esc(t.t)}${t.wait?' ⏸':''}${t.ok?'':t.folder?' (papka topilmadi)':' (papkasiz)'}</option>`).join('')}${cur&&!L.some(t=>t.id===cur)?`<option value="${esc(cur)}" selected>${esc(draft.ijTask.t||cur)}</option>`:''}`}
+$('#f-ij').addEventListener('change',e=>{const t=pcTasks.find(x=>x.id===e.target.value);draft.ijTask=t?{id:t.id,t:t.t}:null;if(draft.ijWho===undefined)whoOpts()});
 
 /* ish jadvalidagi papkali ishlarni Dala daftariga olish */
 async function pcImport(){await pcLoadTasks(false);const draw=()=>{const linked=new Set(recs.map(r=>r.ijTask?.id).filter(Boolean)),names=new Set(recs.map(r=>ijNorm(r.title)));
   const L=pcTasks.filter(t=>!t.done);
   $('#sheetBody').innerHTML=`<div class="grab"></div><div class="bar" style="justify-content:space-between;flex-wrap:nowrap;margin:0"><h2>Ish jadvalidagi ishlar</h2><button class="btn ghost" data-a="close" aria-label="Yopish">✕</button></div>
-  <p class="note">Kompyuterda papka biriktirilgan ${L.length} ta faol ish. Dala daftarida yo'qlarini qo'shing — keyin ularning rasm, o'lchov va ovozlari o'sha papkaga yig'iladi.</p>
+  <p class="note">Ish jadvalidagi ${L.length} ta faol ish. Dala daftarida yo'qlarini qo'shing — keyin ularning rasm, o'lchov va ovozlari Ish jadvalidagi papkasiga yig'iladi.</p>
   <div class="ijl">${L.length?L.map(t=>{const has=linked.has(t.id)||names.has(ijNorm(t.t));return`<div class="ijt"><div><b>${esc(t.t)}${t.wait?' ⏸':''}</b><small>${esc(t.folder)}</small></div>${has?'<span class="pill" style="color:#15803d;background:color-mix(in srgb,#15803d 13%,transparent)">✓ Bor</span>':`<button class="btn sup" data-ijadd="${esc(t.id)}">Qo'shish</button>`}</div>`}).join(''):'<p class="meta">Papka biriktirilgan ish topilmadi.</p>'}</div>`};
   draw();sheet.dataset.rid='ijimp';sheet.classList.add('on');sheet.firstElementChild.scrollTop=0;
   $('#sheetBody').onclick=async e=>{if(e.target.closest('[data-a="close"]')){sheet.classList.remove('on');return}const b=e.target.closest('[data-ijadd]');if(!b)return;const t=pcTasks.find(x=>x.id===b.dataset.ijadd);if(!t)return;
     const r=blank();Object.assign(r,{title:t.t,state:STATES[1],measures:[],ijTask:{id:t.id,t:t.t},createdAt:Date.now(),updatedAt:Date.now()});
     await store.put(r);await load();renderList();draw();toast('Qo\'shildi: '+t.t)}}
 $('#pcImp').addEventListener('click',pcImport);
-setInterval(()=>{if(PCON()&&document.visibilityState==='visible')pcRefresh()},20000);
+setInterval(()=>{if(PCON()&&document.visibilityState==='visible'){pcRefresh();hubPoll()}},20000);
+
+/* ---------- Ish jadvali bilan umumiy ro'yxat: xodimlar va taymer ---------- */
+let pcStaff=[],pcRun=null,pcRunAt=0,pcRunId='';
+try{pcStaff=JSON.parse(localStorage.getItem('dd-ijstaff')||'[]')}catch(e){}
+let pcHubSince=+(localStorage.getItem('dd-hub-since')||0);
+const HUB=()=>PCON()&&pcS.paired&&!!Android.pcCall;
+const pcCallP=(m,p,b)=>pcNb('pcCall',m,p,b||'');
+function hubMark(){if(!pcHubSince){pcHubSince=Date.now();try{localStorage.setItem('dd-hub-since',String(pcHubSince))}catch(e){}}}
+const staffName=id=>(pcStaff.find(w=>w.id===id)||{}).name||'';
+const ijTaskOf=r=>r&&r.ijTask?.id?pcTasks.find(t=>t.id===r.ijTask.id):null;
+const recWho=r=>r.ijWho!==undefined?r.ijWho:(ijTaskOf(r)?.who||'');
+const fmtS=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')};
+const pcRunSecs=()=>pcRun?pcRun.secs+(Date.now()-pcRunAt)/1000:0;
+
+/* Yangi obyekt — Ish jadvaliga yangi ish; xodim o'zgarsa — Ish jadvalida ham */
+async function pcLink(r){if(!HUB()||!r||r.sample)return r;let ch=false;
+  if(!r.ijTask?.id&&!isArch(r)&&pcHubSince&&(r.createdAt||0)>=pcHubSince){
+    const n=ijNorm(r.title);let t=pcTasks.find(x=>!x.done&&ijNorm(x.t)===n);
+    if(!t){try{const j=JSON.parse(await pcCallP('POST','/dala/task/new',JSON.stringify({title:r.title||'Nomsiz obyekt',who:r.ijWho||''})));
+        t={id:j.id,t:j.t};if(!pcTasks.some(x=>x.id===j.id))pcTasks.push({id:j.id,t:j.t,folder:'',done:false,wait:false,who:r.ijWho||'',ok:false});
+        if(j.created)toast('Ish jadvaliga qo\'shildi: '+j.t)}catch(e){return r}}
+    r.ijTask={id:t.id,t:t.t};ch=true}
+  if(r.ijTask?.id&&r.ijWho!==undefined){const cur=ijTaskOf(r),have=cur?(cur.who||''):(r.ijWhoSent||'');
+    if((r.ijWho||'')!==have){try{await pcCallP('POST','/dala/task/set',JSON.stringify({id:r.ijTask.id,who:r.ijWho||''}));if(cur)cur.who=r.ijWho||'';r.ijWhoSent=r.ijWho||'';ch=true}catch(e){}}}
+  if(ch){await _sPut(r);const i=recs.findIndex(x=>x.id===r.id);if(i>=0)recs[i]=r;renderList()}
+  return r}
+
+/* Formadagi "Mas'ul xodim" */
+function whoOpts(){const row=$('#whoRow');if(!row)return;row.hidden=!(HUB()&&pcStaff.length);if(row.hidden)return;
+  const t=draft?.ijTask?.id?pcTasks.find(x=>x.id===draft.ijTask.id):null,cur=draft&&draft.ijWho!==undefined?draft.ijWho:(t?.who||'');
+  $('#f-who').innerHTML=`<option value="">— Biriktirilmagan —</option>${pcStaff.map(w=>`<option value="${esc(w.id)}"${w.id===cur?' selected':''}>${esc(w.name)}${w.role?' — '+esc(w.role):''}</option>`).join('')}`}
+$('#f-who').addEventListener('change',e=>{draft.ijWho=e.target.value});
+
+/* Ish kartasidagi "Ish jadvalida" bloki: xodim va taymer */
+function hubBlk(r){if(!HUB()||r.sample)return'';const t=ijTaskOf(r)||(r.ijTask?.id?{id:r.ijTask.id,t:r.ijTask.t}:null);if(!t)return'';
+  const run=pcRun&&pcRun.id===t.id,wn=staffName(recWho(r));
+  return`<div class="blk hub"><h3 class="h3s">Ish jadvalida</h3><div class="hubrow"><div style="flex:1;min-width:0"><b>${esc(t.t)}</b><small>${wn?'👤 '+esc(wn):'Xodim biriktirilmagan'}${t.done?' · ✓ bajarilgan':''}</small></div>
+  ${t.done?'':`<button class="tmbtn${run?' on':''}" data-a="${run?'tmstop':'tmgo'}" aria-label="${run?'Taymerni to\'xtatish':'Taymerni boshlash'}">${run?'⏸':'▶'}</button>`}</div>
+  <div class="tmline" id="tmLine">${run?'⏱ '+fmtS(pcRunSecs())+' — ishlayapti'+(pcRun.sub?' ('+esc(pcRun.sub)+')':''):pcRun?'Hozir boshqa ish ishlayapti: '+esc(pcRun.t):'Taymer to\'xtagan'}</div></div>`}
+function hubRedraw(){const b=document.querySelector('#sheetBody .blk.hub');if(!b||!sheet.classList.contains('on'))return;const r=recs.find(x=>x.id===sheet.dataset.rid);if(r)b.outerHTML=hubBlk(r)}
+async function hubPoll(){if(!HUB())return;try{const j=JSON.parse(await pcCallP('GET','/dala/timer',''));pcRun=j.run||null;pcRunAt=Date.now()}catch(e){return}
+  hubRedraw();const id=pcRun?.id||'';if(id!==pcRunId){pcRunId=id;renderList()}}
+async function hubTimer(r,go){const id=r.ijTask?.id;if(!id)return;
+  try{const j=JSON.parse(await pcCallP('POST','/dala/timer',JSON.stringify({id,action:go?'start':'stop'})));pcRun=j.run||null;pcRunAt=Date.now();pcRunId=pcRun?.id||'';
+    toast(go?'⏱ Taymer boshlandi — Ish jadvalida':'⏸ Taymer to\'xtatildi');hubRedraw();renderList()}
+  catch(e){toast(String(e?.message||e))}}
+setInterval(()=>{const el=$('#tmLine');if(!el||!pcRun||!sheet.classList.contains('on'))return;const r=recs.find(x=>x.id===sheet.dataset.rid);
+  if(r&&r.ijTask?.id===pcRun.id)el.textContent='⏱ '+fmtS(pcRunSecs())+' — ishlayapti'+(pcRun.sub?' ('+pcRun.sub+')':'')},1000);
+{const o=openRec;openRec=function(){const v=o.apply(this,arguments);if(HUB())hubPoll();return v}}
 
 /* ---------- routing ---------- */
 const VIEWS=['yozuvlar','uchrashuvlar','yangi','tahlil'];
