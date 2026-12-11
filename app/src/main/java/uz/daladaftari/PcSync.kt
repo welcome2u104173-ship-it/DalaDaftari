@@ -160,6 +160,24 @@ object PcSync {
         return t
     }
 
+    /** Ish jadvaliga umumiy so'rov: /dala/task/new, /dala/task/set, /dala/timer */
+    fun call(ctx: Context, method: String, path: String, body: String?): String {
+        if (!path.startsWith("/dala/")) throw Exception("Noto'g'ri so'rov")
+        val tok = token(ctx)
+        if (tok.isEmpty()) throw Exception("Kompyuter ulanmagan")
+        val net = wifi(ctx)?.first ?: throw Exception("Telefon Wi‑Fi'ga ulanmagan")
+        val b = body?.takeIf { it.isNotEmpty() }?.toByteArray()
+        val (c, t) = try { http(net, method, "http://${host(ctx)}:$PORT$path", b, tok, 2500, 20000) }
+        catch (e: Exception) {
+            if (rescan(ctx)) http(net, method, "http://${host(ctx)}:$PORT$path", b, tok, 2500, 20000)
+            else throw Exception("Kompyuter topilmadi — Ish jadvali ochiq va bitta Wi‑Fi'da bo'lsin")
+        }
+        if (c == 401) { p(ctx).edit().putString("token", "").putString("err", "Kompyuterda uzilgan — qayta ulang").apply(); changed(); throw Exception("Kompyuterda uzilgan — qayta ulang") }
+        if (c == 404 && t.isBlank()) throw Exception("Ish jadvalini yangilang (2.10 yoki yangiroq kerak)")
+        if (c != 200) throw Exception(errOf(t, c))
+        return t
+    }
+
     /** Kompyuter IP manzili o'zgargan bo'lsa (DHCP) — nomi bo'yicha qayta topish */
     private fun rescan(ctx: Context): Boolean {
         if (System.currentTimeMillis() - lastRescan < 90_000) return false
