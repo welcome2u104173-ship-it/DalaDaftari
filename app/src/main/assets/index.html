@@ -354,17 +354,37 @@ label.f .in{margin-top:4px}
 <style>
 .nav a:not(.add){padding-inline:1px;font-size:clamp(10px,2.9vw,13px)}
 .nav a[data-v=uchrashuvlar]{flex:1.35}
-#v-qarzlar{overflow-wrap:anywhere;padding-bottom:100px;font-variant-numeric:tabular-nums}
+#v-qarzlar{overflow-wrap:anywhere;padding-bottom:16px;font-variant-numeric:tabular-nums}
 #v-qarzlar .qline{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-#v-qarzlar .qpair{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px}
-#v-qarzlar .qpair .blk{padding:12px;min-width:0}
+body:has(#v-qarzlar.on .qpin) .top{position:relative}
+body:has(#v-qarzlar.on) #cntChip,body:has(#v-qarzlar.on) .top .grow p{display:none}
+#v-qarzlar .qpin{padding:10px 0;background:var(--bg);z-index:2}
+@media(min-height:580px){#v-qarzlar .qpin{position:sticky;top:0}}
+#v-qarzlar .qstats{background:linear-gradient(125deg,#0c5265,#063943);color:white;border-radius:19px;padding:9px 15px;box-shadow:var(--shadow)}
+#v-qarzlar .qmetric{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;padding:6px 0;flex-wrap:wrap;font-size:14px}
+#v-qarzlar .qmetric div{margin-left:auto;text-align:right}
+#v-qarzlar .qmetric b{display:block;font-size:clamp(15px,4.2vw,18px);line-height:1.35}
+#v-qarzlar .qget b{color:#90f4c0}#v-qarzlar .qgive b{color:#ffc2ae}
+#v-qarzlar .qnet{margin-top:4px;padding-top:10px;border-top:1px solid #ffffff42;font-weight:600}
+#v-qarzlar .qnet b{font-size:clamp(17px,5vw,22px)}
+#v-qarzlar [data-q=search]{margin-left:auto;padding:8px;width:44px}
+#v-qarzlar #qrows{margin-top:10px;border-radius:16px;background:var(--card);overflow:hidden;box-shadow:var(--shadow)}
+#v-qarzlar .qrow{width:100%;border:0;text-align:left;display:block;padding:12px 14px;background:transparent}
+#v-qarzlar .qrow+.qrow{border-top:1px solid var(--line)}
+#v-qarzlar .qrow:active{background:var(--paper)}
+#v-qarzlar .qrow .meta{font-size:13px;margin-top:2px}
+#v-qarzlar .qrow .qline>*:last-child{margin-left:auto}
+#v-qarzlar .seg{grid-template-columns:0.85fr 1.17fr 1fr;margin:0}
+#v-qarzlar .seg button{flex-direction:column-reverse;gap:0;font-size:13px;padding:5px 1px}
+#v-qarzlar .seg b{font-size:18px;background:none;color:var(--ink);line-height:1.15}
+#v-qarzlar .qfields{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:10px}
+#v-qarzlar details{padding:12px;background:var(--card);border-radius:12px}
+#v-qarzlar details label{margin-top:8px}
+#v-qarzlar details .in{background:var(--paper);box-shadow:none}
+#v-qarzlar form .btn.pri{min-height:48px}
 #v-qarzlar strong{display:block;font-size:17px;margin-top:5px}
 #v-qarzlar .qin{color:var(--ok)}
 #v-qarzlar .qout{color:var(--bad)}
-#v-qarzlar .seg{grid-template-columns:repeat(3,1fr);margin-top:10px}
-#v-qarzlar .seg button{font-size:14px;padding:2px}
-#v-qarzlar .qrow{width:100%;border:0;text-align:left;display:block}
-#v-qarzlar .qrow .meta{margin-top:5px}
 #v-qarzlar progress{width:100%;height:9px;accent-color:var(--ok)}
 #v-qarzlar form{display:grid;gap:12px;margin-top:12px}
 #v-qarzlar label{display:block;min-width:0}
@@ -1535,27 +1555,42 @@ const debts=(function($,esc,toast,localStorage,window,crypto){
       list();
     }catch{mode='error';root.textContent='Qarzlarni o‘qib bo‘lmadi. Saqlangan ma’lumotlar o‘zgartirilmadi.'}
   }
-  function total(given){
-    return ['UZS','USD'].map(c=>{
-      const n=rows.reduce((sum,r)=>r.given===given&&r.cur===c?sum+BigInt(left(r)):sum,0n);
-      return n?'<strong>'+money(n,c)+'</strong>':'';
-    }).join('')||'<strong>0 so‘m</strong>';
+  function overview(rows,left,late,money,filter){
+    const totals=new Map(),counts={open:0,late:0,closed:0};
+    for(const r of rows){
+      const n=BigInt(left(r));
+      if(!n){counts.closed++;continue}
+      counts.open++;if(late(r))counts.late++;
+      if(!totals.has(r.cur))totals.set(r.cur,[0n,0n]);
+      totals.get(r.cur)[r.given?0:1]+=n;
+    }
+    if(!totals.size)totals.set('UZS',[0n,0n]);
+    const currencies=['UZS','USD'].filter(c=>totals.has(c));
+    const line=(title,idx,style)=>`<div class="qmetric ${style}"><span>${title}</span><div>${currencies.map(c=>{
+      const [receive,pay]=totals.get(c),v=idx===0?receive:idx===1?pay:receive-pay;
+      const sign=idx!==2||!v?'':v>0n?'+':'−';
+      return `<b>${sign}${money(v<0n?-v:v,c)}</b>`;
+    }).join('')}</div></div>`;
+    return `<section class="qpin" aria-label="Umumiy statistika"><div class="qstats">
+      ${line('Olishim kerak',0,'qget')}${line('Berishim kerak',1,'qgive')}${line('Sof farq',2,'qnet')}
+    </div></section><div class="seg" aria-label="Qarz holati">${[['open','Ochiq'],['late','Kechikkan'],['closed','Yopilgan']].map(([k,title])=>`<button data-q="${k}" aria-pressed="${filter===k}" class="${filter===k?'on':''}">${title}<b>${counts[k]}</b></button>`).join('')}</div>`;
   }
   function list(){
     mode='list';current=null;
-    root.innerHTML=`<div class="qline"><h2>Qarzlar</h2><button class="btn pri" data-q="new">+ Yangi qarz</button></div>
-      <div class="qpair"><div class="blk qin">Olishim kerak${total(true)}</div><div class="blk qout">Berishim kerak${total(false)}</div></div>
-      <input class="in" type="search" placeholder="Ism yoki izoh bo‘yicha qidirish" aria-label="Qidirish" value="${esc(query)}">
-      <div class="seg">${[['open','Ochiq'],['late','Kechikkan'],['closed','Yopilgan']].map(([k,t])=>`<button data-q="${k}" class="${filter===k?'on':''}">${t}</button>`).join('')}</div>
-      <div id="qrows"></div><p class="meta">Faqat shu qurilmada saqlanadi. Ishlar zaxirasiga kirmaydi.</p>`;
+    root.innerHTML=`<div class="qline"><h2>Qarzlar</h2><button class="btn" data-q="search" aria-label="Qidirish" aria-expanded="${!!query}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button><button class="btn pri" data-q="new">+ Qarz</button></div>
+      ${overview(rows,left,late,money,filter)}
+      <input class="in" type="search" placeholder="Ism yoki izoh" aria-label="Qarzlarni qidirish" ${query?'':'hidden'} value="${esc(query)}">
+      <div id="qrows"></div><p class="note">Faqat shu qurilmada saqlanadi. Ishlar zaxirasiga kirmaydi.</p>`;
     one('input').oninput=e=>{query=e.target.value;cards()};cards();window.scrollTo(0,0);
   }
   function cards(){
     const a=rows.filter(r=>(filter==='late'?late(r):filter==='closed'?!left(r):left(r)>0)&&(r.name+' '+r.note).toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
-    one('#qrows').innerHTML=a.map(r=>`<button class="blk qrow" data-q="view" data-id="${esc(r.id)}">
-      <span class="qline"><b>${esc(r.name)}</b><b class="${r.given?'qin':'qout'}">${money(left(r)||r.sum,r.cur)}</b></span>
-      <span class="qline meta"><span>${side(r)}</span><span class="${late(r)?'qout':''}">${!left(r)?'Yopilgan':r.due?(late(r)?'Kechikkan · ':'Muddat · ')+esc(date(r.due)):'Muddatsiz'}</span></span>
-      ${left(r)&&r.pay.length?`<progress value="${r.sum-left(r)}" max="${r.sum}"></progress>`:''}</button>`).join('')||`<div class="empty">${query?'Mos yozuv topilmadi.':filter==='late'?'Kechikkan qarz yo‘q.':filter==='closed'?'Yopilgan qarz yo‘q.':'Ochiq qarz yo‘q. Qarz qo‘shish uchun «+» ni bosing.'}</div>`;
+    one('#qrows').innerHTML=a.map(r=>{
+      const n=left(r),status=!n?'Yopilgan':!r.due?'Muddatsiz':r.due===today()?'Bugun':(late(r)?'Kechikkan · ':'')+esc(date(r.due));
+      return `<button class="qrow" data-q="view" data-id="${esc(r.id)}">
+        <span class="qline"><b>${esc(r.name)}</b><b class="${!n?'':r.given?'qin':'qout'}">${money(n||r.sum,r.cur)}</b></span>
+        <span class="qline meta"><span>${side(r)}</span><span class="${late(r)?'qout':''}">${status}</span></span></button>`;
+    }).join('')||`<div class="empty">${query?'Mos yozuv topilmadi.':filter==='late'?'Kechikkan qarz yo‘q.':filter==='closed'?'Yopilgan qarz yo‘q.':'Ochiq qarz yo‘q. Yangi qarz uchun «+» ni bosing.'}</div>`;
   }
   const backBtn='<button class="btn" data-q="back">‹ Orqaga</button>';
   function detail(r){
@@ -1578,11 +1613,13 @@ const debts=(function($,esc,toast,localStorage,window,crypto){
       <form autocomplete="off">${paying?`<div>Qoldiq · ${money(left(r),r.cur)}</div><button type="button" class="btn" data-q="full">To‘liq summa</button>`:`
       <label>Qarz turi<select class="in" name="side" ${locked}><option value="give">Men berdim</option><option value="take" ${r&&!r.given?'selected':''}>Men oldim</option></select></label>
       <label>Kim bilan<input class="in" name="person" required maxlength="90" placeholder="Ism yoki tashkilot" value="${esc(r?.name)}"></label>
-      <label>Valyuta<select class="in" name="cur" ${locked}><option>UZS</option><option ${r?.cur==='USD'?'selected':''}>USD</option></select></label>`}
-      <label>Summa<input class="in" inputmode="decimal" name="sum" placeholder="0" required value="${r&&!paying?decimal(r.sum):''}"></label>
+      `}
+      <div class="${paying?'':'qfields'}"><label>Summa<input class="in" inputmode="decimal" name="sum" placeholder="0" required value="${r&&!paying?decimal(r.sum):''}"></label>${paying?'':`<label>Valyuta<select class="in" name="cur" ${locked}><option>UZS</option><option ${r?.cur==='USD'?'selected':''}>USD</option></select></label>`}</div>
+      <details ${r&&!paying?'open':''}><summary>${paying?'To‘lov sanasi · '+date(today()):'Tafsilotlar · sana, muddat, izoh'}</summary>
       <label>${paying?'To‘lov':'Qarz'} sanasi<input class="in" type="date" name="day" required max="${today()}" value="${paying?today():esc(r?.start)||today()}"></label>
       ${paying?'':`<label>Qaytarish muddati (ixtiyoriy)<input class="in" type="date" name="due" value="${esc(r?.due)}"></label>
       <label>Izoh (ixtiyoriy)<input class="in" name="note" maxlength="400" value="${esc(r?.note)}"></label>`}
+      </details>
       <button class="btn pri">Saqlash</button></form>`;
     window.scrollTo(0,0);
     one('form').onsubmit=e=>{
@@ -1610,7 +1647,10 @@ const debts=(function($,esc,toast,localStorage,window,crypto){
     const a=b.dataset.q,r=current;
     if(a==='back')back();
     else if(a==='view')detail(rows.find(x=>x.id===b.dataset.id));
-    else if(a==='new')form(null);
+    else if(a==='search'){
+      const input=one('input');input.hidden=!input.hidden;b.setAttribute('aria-expanded',String(!input.hidden));
+      if(input.hidden){query='';input.value='';cards()}else input.focus();
+    }else if(a==='new')form(null);
     else if(a==='edit'||a==='pay')form(r,a==='pay');
     else if(a==='full')one('[name=sum]').value=decimal(left(r));
     else if(a==='delete'||a==='undo'){
