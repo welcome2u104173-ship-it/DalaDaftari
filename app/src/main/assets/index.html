@@ -351,6 +351,28 @@ label.f .in{margin-top:4px}
 .tmline{margin-top:8px;font-size:13.5px;color:var(--mute);font-variant-numeric:tabular-nums}.tag.run{color:#fff;background:#15803d}
 .tag.m{color:#0f7f9e;background:color-mix(in srgb,#0f7f9e 13%,transparent)}
 </style>
+<style>
+.nav a:not(.add){padding-inline:1px;font-size:clamp(10px,2.9vw,13px)}
+.nav a[data-v=uchrashuvlar]{flex:1.35}
+#v-qarzlar{overflow-wrap:anywhere;padding-bottom:100px;font-variant-numeric:tabular-nums}
+#v-qarzlar .qline{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#v-qarzlar .qpair{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px}
+#v-qarzlar .qpair .blk{padding:12px;min-width:0}
+#v-qarzlar strong{display:block;font-size:17px;margin-top:5px}
+#v-qarzlar .qin{color:var(--ok)}
+#v-qarzlar .qout{color:var(--bad)}
+#v-qarzlar .seg{grid-template-columns:repeat(3,1fr);margin-top:10px}
+#v-qarzlar .seg button{font-size:14px;padding:2px}
+#v-qarzlar .qrow{width:100%;border:0;text-align:left;display:block}
+#v-qarzlar .qrow .meta{margin-top:5px}
+#v-qarzlar progress{width:100%;height:9px;accent-color:var(--ok)}
+#v-qarzlar form{display:grid;gap:12px;margin-top:12px}
+#v-qarzlar label{display:block;min-width:0}
+#v-qarzlar .in{margin-top:4px;min-width:0}
+#v-qarzlar dialog{background:var(--card);color:var(--ink);border:0;border-radius:18px;max-width:85vw;margin:auto}
+#v-qarzlar dialog::backdrop{background:#0008}
+</style>
+<section class="view" id="v-qarzlar" aria-label="Qarzlar"></section>
 <section class="view" id="v-uchrashuvlar">
   <div class="seg" id="mseg"><button class="on" data-mp="0">Kelgusi <b id="nMUp">0</b></button><button data-mp="1">O'tganlar <b id="nMPast">0</b></button></div>
   <div class="mweek" id="mweek"></div>
@@ -407,6 +429,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <a href="#yozuvlar" data-v="yozuvlar"><svg><use href="#i-list"/></svg>Yozuvlar</a>
   <a href="#uchrashuvlar" data-v="uchrashuvlar"><svg><use href="#i-cal"/></svg>Uchrashuvlar<i class="nbadge" id="mBadge" hidden></i></a>
   <a href="#yangi" data-v="yangi" class="add" aria-label="Yangi yozuv"><svg><use href="#i-plus"/></svg>Yangi</a>
+  <a href="#qarzlar" data-v="qarzlar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M5 12h1m12 0h1"/></svg>Qarzlar</a>
   <a href="#tahlil" data-v="tahlil"><svg><use href="#i-ai"/></svg>Tahlil</a>
 </nav>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
@@ -1486,12 +1509,132 @@ setInterval(()=>{const el=$('#tmLine');if(!el||!pcRun||!sheet.classList.contains
 {const o=openRec;openRec=function(){const v=o.apply(this,arguments);if(HUB())hubPoll();return v}}
 
 /* ---------- routing ---------- */
-const VIEWS=['yozuvlar','uchrashuvlar','yangi','tahlil'];
+/* Qarzlar — alohida mahalliy hisob, summalar tiyin va sentlarda. */
+const debts=(function($,esc,toast,localStorage,window,crypto){
+  const root=$('#v-qarzlar'), key='dd-private-debts-v1', plus=$('.nav a.add');
+  const today=()=>{const d=new Date();return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+  const date=s=>s.split('-').reverse().join('.');
+  const left=r=>r.sum-r.pay.reduce((n,p)=>n+p.sum,0);
+  const amount=s=>{const m=/^(\d{1,13})(?:[.,](\d{1,2}))?$/.exec(s.replace(/\s/g,''));return m?Number(m[1])*100+Number((m[2]||'').padEnd(2,'0')):0};
+  const decimal=n=>Math.floor(n/100)+(n%100?','+String(n%100).padStart(2,'0'):'');
+  function money(n,c){n=BigInt(n);return (n/100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ')+(n%100n?','+String(n%100n).padStart(2,'0'):'')+(c==='USD'?' USD':' so‘m')}
+  const side=r=>r.given?'Men berdim':'Men oldim';
+  const late=r=>left(r)>0&&r.due&&r.due<today();
+  let rows=[],raw,filter='open',query='',current=null,mode='list';
+  const one=s=>root.querySelector(s);
+  function save(next){
+    try{
+      if(localStorage.getItem(key)!==raw){toast('Ro‘yxat o‘zgargan. Qarzlarni qayta oching.');return false}
+      const json=JSON.stringify(next);localStorage.setItem(key,json);raw=json;rows=next;return true;
+    }catch{toast('Saqlanmadi. Telefon xotirasini tekshiring.');return false}
+  }
+  function load(){
+    try{
+      raw=localStorage.getItem(key);rows=raw===null?[]:JSON.parse(raw);
+      if(!Array.isArray(rows)||!rows.every(r=>Array.isArray(r.pay)&&Number.isSafeInteger(left(r))&&left(r)>=0&&r.sum>0))throw Error();
+      list();
+    }catch{mode='error';root.textContent='Qarzlarni o‘qib bo‘lmadi. Saqlangan ma’lumotlar o‘zgartirilmadi.'}
+  }
+  function total(given){
+    return ['UZS','USD'].map(c=>{
+      const n=rows.reduce((sum,r)=>r.given===given&&r.cur===c?sum+BigInt(left(r)):sum,0n);
+      return n?'<strong>'+money(n,c)+'</strong>':'';
+    }).join('')||'<strong>0 so‘m</strong>';
+  }
+  function list(){
+    mode='list';current=null;
+    root.innerHTML=`<div class="qline"><h2>Qarzlar</h2><button class="btn pri" data-q="new">+ Yangi qarz</button></div>
+      <div class="qpair"><div class="blk qin">Olishim kerak${total(true)}</div><div class="blk qout">Berishim kerak${total(false)}</div></div>
+      <input class="in" type="search" placeholder="Ism yoki izoh bo‘yicha qidirish" aria-label="Qidirish" value="${esc(query)}">
+      <div class="seg">${[['open','Ochiq'],['late','Kechikkan'],['closed','Yopilgan']].map(([k,t])=>`<button data-q="${k}" class="${filter===k?'on':''}">${t}</button>`).join('')}</div>
+      <div id="qrows"></div><p class="meta">Faqat shu qurilmada saqlanadi. Ishlar zaxirasiga kirmaydi.</p>`;
+    one('input').oninput=e=>{query=e.target.value;cards()};cards();window.scrollTo(0,0);
+  }
+  function cards(){
+    const a=rows.filter(r=>(filter==='late'?late(r):filter==='closed'?!left(r):left(r)>0)&&(r.name+' '+r.note).toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+    one('#qrows').innerHTML=a.map(r=>`<button class="blk qrow" data-q="view" data-id="${esc(r.id)}">
+      <span class="qline"><b>${esc(r.name)}</b><b class="${r.given?'qin':'qout'}">${money(left(r)||r.sum,r.cur)}</b></span>
+      <span class="qline meta"><span>${side(r)}</span><span class="${late(r)?'qout':''}">${!left(r)?'Yopilgan':r.due?(late(r)?'Kechikkan · ':'Muddat · ')+esc(date(r.due)):'Muddatsiz'}</span></span>
+      ${left(r)&&r.pay.length?`<progress value="${r.sum-left(r)}" max="${r.sum}"></progress>`:''}</button>`).join('')||`<div class="empty">${query?'Mos yozuv topilmadi.':filter==='late'?'Kechikkan qarz yo‘q.':filter==='closed'?'Yopilgan qarz yo‘q.':'Ochiq qarz yo‘q. Qarz qo‘shish uchun «+» ni bosing.'}</div>`;
+  }
+  const backBtn='<button class="btn" data-q="back">‹ Orqaga</button>';
+  function detail(r){
+    current=r;mode='detail';const n=left(r);
+    root.innerHTML=`<div class="qline">${backBtn}<button class="btn" data-q="edit">Tahrirlash</button></div>
+      <div class="blk"><div class="meta">${side(r)} · ${esc(date(r.start))}</div><h2>${esc(r.name)}</h2>
+      <strong class="${r.given?'qin':'qout'}">${n?'Qoldiq · '+money(n,r.cur):'To‘liq qaytarilgan'}</strong>
+      <progress value="${r.sum-n}" max="${r.sum}"></progress>
+      <div>Jami qarz · ${money(r.sum,r.cur)}</div><div>Qaytarildi · ${money(r.sum-n,r.cur)}</div>
+      <div class="${late(r)?'qout':''}">${r.due?'Muddat · '+esc(date(r.due))+(late(r)?' (kechikkan)':''):'Muddatsiz'}</div>
+      <p>${esc(r.note)}</p>${n?'<button class="btn pri" data-q="pay">To‘lov kiritish</button>':''}</div>
+      <h3>To‘lovlar tarixi</h3>${r.pay.map((p,i)=>`<div class="blk qline"><div>${esc(date(p.day))}<br><b>${money(p.sum,r.cur)}</b></div><button class="btn" data-q="undo" data-i="${i}">Bekor qilish</button></div>`).join('')||'<p class="meta">Hali to‘lov yo‘q.</p>'}
+      <button class="btn qout" data-q="delete">Qarzni o‘chirish</button>`;
+    window.scrollTo(0,0);
+  }
+  function form(r,paying=false){
+    mode='form';current=r;
+    const locked=r?.pay.length?'disabled':'';
+    root.innerHTML=`${backBtn}<h2>${paying?'To‘lov · '+esc(r.name):r?'Qarzni tahrirlash':'Yangi qarz'}</h2>
+      <form autocomplete="off">${paying?`<div>Qoldiq · ${money(left(r),r.cur)}</div><button type="button" class="btn" data-q="full">To‘liq summa</button>`:`
+      <label>Qarz turi<select class="in" name="side" ${locked}><option value="give">Men berdim</option><option value="take" ${r&&!r.given?'selected':''}>Men oldim</option></select></label>
+      <label>Kim bilan<input class="in" name="person" required maxlength="90" placeholder="Ism yoki tashkilot" value="${esc(r?.name)}"></label>
+      <label>Valyuta<select class="in" name="cur" ${locked}><option>UZS</option><option ${r?.cur==='USD'?'selected':''}>USD</option></select></label>`}
+      <label>Summa<input class="in" inputmode="decimal" name="sum" placeholder="0" required value="${r&&!paying?decimal(r.sum):''}"></label>
+      <label>${paying?'To‘lov':'Qarz'} sanasi<input class="in" type="date" name="day" required max="${today()}" value="${paying?today():esc(r?.start)||today()}"></label>
+      ${paying?'':`<label>Qaytarish muddati (ixtiyoriy)<input class="in" type="date" name="due" value="${esc(r?.due)}"></label>
+      <label>Izoh (ixtiyoriy)<input class="in" name="note" maxlength="400" value="${esc(r?.note)}"></label>`}
+      <button class="btn pri">Saqlash</button></form>`;
+    window.scrollTo(0,0);
+    one('form').onsubmit=e=>{
+      e.preventDefault();const f=e.target.elements,sum=amount(f.sum.value),day=f.day.value;
+      if(!sum)return toast('Musbat summa kiriting. Kasr qismi ikki xonagacha.');
+      if(!day||day>today())return toast('Sanani tekshiring.');
+      let item;
+      if(paying){
+        if(sum>left(r))return toast('To‘lov qoldiqdan katta.');
+        if(day<r.start)return toast('To‘lov qarz sanasidan oldin bo‘lishi mumkin emas.');
+        item={...r,pay:[{sum,day},...r.pay].sort((a,b)=>b.day.localeCompare(a.day))};
+      }else{
+        const name=f.person.value.trim(),due=f.due.value;
+        if(!name)return toast('Ismni kiriting.');
+        if((due&&due<day)||r?.pay.some(p=>p.day<day))return toast('Qarz sanasi muddat yoki to‘lovdan keyin.');
+        item={id:r?.id||Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),name,given:f.side.value==='give',cur:f.cur.value,sum,start:day,due,note:f.note.value.trim(),pay:r?.pay||[]};
+        if(left(item)<0)return toast('Qarz to‘langan summadan kam bo‘la olmaydi.');
+      }
+      if(save(r?rows.map(x=>x===r?item:x):[item,...rows])){filter=left(item)?'open':'closed';query='';detail(item);toast('Saqlandi')}
+    };
+  }
+  function back(){if(mode==='form'&&current)detail(current);else if(mode==='detail'||mode==='form')list();else return false;return true}
+  root.onclick=e=>{
+    const b=e.target.closest('button[data-q]');if(!b)return;
+    const a=b.dataset.q,r=current;
+    if(a==='back')back();
+    else if(a==='view')detail(rows.find(x=>x.id===b.dataset.id));
+    else if(a==='new')form(null);
+    else if(a==='edit'||a==='pay')form(r,a==='pay');
+    else if(a==='full')one('[name=sum]').value=decimal(left(r));
+    else if(a==='delete'||a==='undo'){
+      const i=Number(b.dataset.i),dlg=window.document.createElement('dialog');
+      dlg.innerHTML=`<p>${a==='delete'?'Qarz va barcha to‘lovlar o‘chirilsinmi?':money(r.pay[i].sum,r.cur)+' to‘lov bekor qilinsinmi?'}</p><div class="qline"><button class="btn">Yo‘q</button><button class="btn qout">Ha</button></div>`;
+      root.append(dlg);dlg.onclose=()=>dlg.remove();dlg.querySelector('button').onclick=()=>dlg.close();
+      dlg.querySelector('.qout').onclick=()=>{
+        dlg.close();if(a==='delete'){if(save(rows.filter(x=>x!==r)))list()}
+        else{const item={...r,pay:r.pay.filter((_,j)=>j!==i)};if(save(rows.map(x=>x===r?item:x))){filter='open';detail(item)}}
+      };dlg.showModal();
+    }else{filter=a;list()}
+  };
+  plus.addEventListener('click',e=>{if(window.location.hash==='#qarzlar'){e.preventDefault();if(mode!=='error'&&mode!=='form')form(null)}});
+  return {route(v){
+    plus.setAttribute('aria-label',v==='qarzlar'?'Yangi qarz':v==='uchrashuvlar'?'Yangi uchrashuv':'Yangi yozuv');
+    if(v==='qarzlar')load();else{root.replaceChildren();current=null;rows=[];raw=null;query='';filter='open'}
+  },back(){const dlg=one('dialog[open]');if(dlg){dlg.close();return true}return back()}};
+})($,esc,toast,{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},window,window.crypto);
+const VIEWS=['yozuvlar','uchrashuvlar','yangi','qarzlar','tahlil'];
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'yozuvlar';
   VIEWS.forEach(x=>{$('#v-'+x).classList.toggle('on',x===v)});document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
-  if(v==='tahlil')renderStats();if(v==='yozuvlar')renderList();if(v==='uchrashuvlar')renderMeet();if(v==='yangi')ijFill();window.scrollTo(0,0)}
+  debts.route(v);if(v==='tahlil')renderStats();if(v==='yozuvlar')renderList();if(v==='uchrashuvlar')renderMeet();if(v==='yangi')ijFill();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
-window.dalaBack=()=>{if(vr){vr.stop();return true}if(dk){try{Android.dictStop(false)}catch(e){}return true}if(!$('#skw').hidden){closeSketch();return true}if(sheet.classList.contains('on')){sheet.classList.remove('on');return true}if((location.hash||'#yozuvlar')!=='#yozuvlar'){location.hash='yozuvlar';return true}return false};
+window.dalaBack=()=>{if(vr){vr.stop();return true}if(dk){try{Android.dictStop(false)}catch(e){}return true}if(!$('#skw').hidden){closeSketch();return true}if(sheet.classList.contains('on')){sheet.classList.remove('on');return true}if(location.hash==='#qarzlar'&&debts.back())return true;if((location.hash||'#yozuvlar')!=='#yozuvlar'){location.hash='yozuvlar';return true}return false};
 const renderAll=()=>{renderList();mBadge();if($('#v-tahlil').classList.contains('on'))renderStats()};
 const net=()=>{$('#netDot').classList.toggle('off',!navigator.onLine);$('#netTxt').textContent=navigator.onLine?'Onlayn':'Oflayn'};
 addEventListener('online',net);addEventListener('offline',net);
