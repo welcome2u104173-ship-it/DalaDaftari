@@ -54,6 +54,24 @@ button{cursor:pointer}
 .top p{margin:0;opacity:.8;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:600px){#netTxt{display:none}.chip{padding:4px 8px}}
 .top .grow{flex:1}
+#settingsBtn{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;min-width:44px;height:44px;border-radius:13px;border:1px solid #ffffff50;background:#ffffff17;color:white;font-size:14px;font-weight:600;flex:none}
+#settingsBtn svg{width:21px;height:21px}
+#settingsBtn:active{background:#ffffff35}
+body:has(#updBar:not([hidden])) #settingsBtn:after{content:"";position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:50%;background:#ff7838;border:2px solid white}
+@media(max-width:460px){body:has(#v-yozuvlar.on) #cntChip{display:none}}
+@media(max-width:355px){#settingsBtn span{display:none}}
+.settingsHead{display:flex;align-items:center;gap:12px;margin:4px 0 16px}
+.settingsHead h2{font-size:22px}
+.settingsHead button{width:44px;padding:0}
+.settingsHead svg{width:20px;height:20px}
+#v-sozlamalar h3{font-size:16px;margin:0}
+#v-sozlamalar .note{margin:8px 0 0}
+#v-sozlamalar .geoc{margin:12px 0}
+#v-sozlamalar .lnk{min-height:40px}
+#v-sozlamalar .exp{grid-template-columns:repeat(2,minmax(0,1fr))}
+#v-sozlamalar .exp .btn{background:var(--paper)}
+#v-sozlamalar .release{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#verTxt{color:var(--mute);font-size:14px}
 .chip{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:4px 10px;font-size:13px;font-weight:600;background:rgba(255,255,255,.16);white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:#7dffb0}
 .dot.off{background:#ffc45c}
@@ -63,6 +81,10 @@ button{cursor:pointer}
   <div class="grow"><h1>Dala daftari</h1><p id="sectionTitle">Loyiha</p></div>
   <span class="chip" id="netChip"><span class="dot" id="netDot"></span><span id="netTxt">Onlayn</span></span>
   <span class="chip" id="cntChip">0 yozuv</span>
+  <button id="settingsBtn" hidden aria-label="Sozlamalar" aria-controls="v-sozlamalar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4l.6 2.5 2 .9 2.3-1.2 2.8 3-1.2 2.2.8 2 2.2.5v.2l-2.2.5-.8 2 1.2 2.2-2.8 3-2.3-1.2-2 .9L14 22h-4l-.6-2.5-2-.9-2.3 1.2-2.8-3 1.2-2.2-.8-2-2.2-.5v-.2l2.2-.5.8-2-1.2-2.2 2.8-3 2.3 1.2 2-.9z" transform="translate(1.2 1.2) scale(.9)"/><circle cx="12" cy="12" r="3.5"/></svg>
+    <span>Sozlamalar</span>
+  </button>
 </div></header>
 
 <style>
@@ -140,16 +162,15 @@ div.f{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-bott
     <button class="btn" style="flex:1" data-section="usta" aria-pressed="false">Usta aka</button>
     <button class="btn" id="openPersonal" aria-label="Shaxsiy" style="flex:1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0v3M12 14v3"/></svg>Shaxsiy</button>
   </div>
-  <div class="upd" id="updBar" hidden><span id="updTxt">Yangi versiya tayyor</span><button class="btn pri" id="updBtn">Yangilash</button></div>
   <div class="seg" id="seg"><button class="on" data-arch="0">Faol ishlar <b id="nAct">0</b></button><button data-arch="1">Arxiv <b id="nArc">0</b></button></div>
   <div class="bar"><input class="in" id="q" type="search" placeholder="Qidirish: nom, manzil, izoh…" style="flex:1"></div>
   <div class="chips" id="fchips"></div>
   <div id="list"></div>
-  <div class="exp">
-    <button class="btn" id="expJson">JSON</button>
-    <button class="btn" id="expCsv">CSV</button>
-    <button class="btn" id="cpJson">Nusxa</button>
-    <label class="btn">Import<input type="file" id="impFile" accept=".json,application/json" hidden></label>
+</section>
+<section class="view" id="v-sozlamalar" aria-labelledby="settingsTitle">
+  <div class="settingsHead">
+    <button class="btn" id="settingsBack" aria-label="Yozuvlarga qaytish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+    <h2 id="settingsTitle">Sozlamalar</h2>
   </div>
   <div class="geoc" id="officeCard" hidden>
     <div class="row"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 8Q12 0 22 8M5 12Q12 6 19 12M8.5 16Q12 13 15.5 16"/><circle cx="12" cy="20" r="1"/></svg></span>
@@ -179,8 +200,21 @@ div.f{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-bott
       <button class="btn" id="pcBtn" style="min-height:38px;padding:4px 14px">Ulash</button></div>
     <div class="more" id="pcMore" hidden><button class="lnk" id="pcAll">Hammasini yuborish</button> · <button class="lnk" id="pcImp">Ish jadvalidan olish</button> · <button class="lnk" id="pcOff">Uzish</button></div>
   </div>
-  <p class="note" id="storeNote">Ma'lumot telefonda saqlanadi. Zaxira uchun JSON eksport qiling.</p>
-  <p class="note" style="text-align:center;margin:10px 0 0"><span id="verTxt"></span> · <button class="lnk" id="verChk" style="font-size:13.5px">Yangilanishni tekshirish</button></p>
+  <div class="geoc">
+    <h3>Eksport va import · <span id="dataSection"></span></h3>
+    <p class="note" id="storeNote">Tanlangan bo‘lim yozuvlari va uchrashuvlarini saqlash uchun JSON faylini yuklab oling.</p>
+  <div class="exp">
+    <button class="btn" id="expJson">JSON yuklash</button>
+    <button class="btn" id="expCsv">CSV yuklash</button>
+    <button class="btn" id="cpJson">Nusxa olish</button>
+    <label class="btn">Import qilish<input type="file" id="impFile" accept=".json,application/json" hidden></label>
+  </div>
+  </div>
+  <div class="geoc" id="releaseCard">
+    <div class="release"><h3>Dala daftari</h3><span id="verTxt"></span></div>
+    <button class="lnk" id="verChk">Yangilanishni tekshirish</button>
+  <div class="upd" id="updBar" hidden><span id="updTxt">Yangi versiya tayyor</span><button class="btn pri" id="updBtn">Yangilash</button></div>
+  </div>
 </section>
 
 <style>
@@ -1777,9 +1811,16 @@ const debts=(function($,esc,toast,localStorage,window,crypto){
     if(v==='qarzlar')load();else{root.replaceChildren();current=null;rows=[];raw=null;query='';filter='open'}
   },back(){const dlg=one('dialog[open]');if(dlg){dlg.close();return true}return back()}};
 })($,esc,toast,{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},window,window.crypto);
-const VIEWS=['yozuvlar','uchrashuvlar','yangi','qarzlar','tahlil'];
+$('#settingsBtn').onclick=()=>{location.hash='sozlamalar'};
+$('#settingsBack').onclick=()=>{location.replace('#yozuvlar')};
+const VIEWS=['sozlamalar','yozuvlar','uchrashuvlar','yangi','qarzlar','tahlil'];
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'yozuvlar';
   VIEWS.forEach(x=>{$('#v-'+x).classList.toggle('on',x===v)});document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+  $('#settingsBtn').hidden=v!=='yozuvlar';
+  if(v==='sozlamalar'){
+    $('#dataSection').textContent=section==='usta'?'Usta aka':'Loyiha';
+    if(NATIVE){officeSync();pcRefresh()}
+  }
   debts.route(v);if(v==='tahlil')renderStats();if(v==='yozuvlar')renderList();if(v==='uchrashuvlar')renderMeet();if(v==='yangi')ijFill();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 window.dalaBack=()=>{if(vr){vr.stop();return true}if(dk){try{Android.dictStop(false)}catch(e){}return true}if(!$('#skw').hidden){closeSketch();return true}if(sheet.classList.contains('on')){sheet.classList.remove('on');return true}if(location.hash==='#qarzlar'&&debts.back())return true;if((location.hash||'#yozuvlar')!=='#yozuvlar'){location.hash='yozuvlar';return true}return false};
@@ -1795,7 +1836,7 @@ addEventListener('online',net);addEventListener('offline',net);
       {id:'namuna2',sample:true,title:'Navoiy ko\'chasi piyodalar ko\'prigi',type:'Ko\'prik',state:'Avariya holati',person:'',phone:'99890',address:'',gps:{lat:69.2401,lng:41.3259,acc:120,t:now},measures:[{n:'Oraliq',l:'24',w:'3.5',h:'',q:''},{n:'Tayanch ustun',l:'0.6',w:'0.6',h:'550',q:'4'}],photos:[],notes:'Ustunlardan birida diagonal yoriq, armatura ko\'rinib qolgan.',createdAt:now-86400000}];
     for(const r of S)await store.put(r);try{localStorage.setItem('dd-seeded','1')}catch(e){}await load()}
   draft=blank();fillForm();route();
-  if(!NATIVE)$('#verChk').hidden=true;
+  if(!NATIVE)$('#releaseCard').hidden=true;
   $('#pickTel').hidden=!canPick();
   if(NATIVE){micSetup();nanoInit();syncCalls();window.__share();try{$('#verTxt').textContent='Versiya 1.0.'+Android.appVersion()}catch(e){}setTimeout(()=>checkUpd(false),2500);setTimeout(fillAddrs,4000);window.__open();syncGeo();syncMeet();if(PCON()){pcRefresh();try{Android.pcKick()}catch(e){}}}
   else if(window.claude&&claude.use){
