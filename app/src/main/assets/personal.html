@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="uz"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Shaxsiy · Dala daftari</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3f5,#0c1114);--paper:light-dark(white,#182229);--ink:light-dark(#15222b,#edf1f3);--line:light-dark(#d8e2e7,#354751);--muted:light-dark(#526772,#b1c5cf);--accent:#0f6e8c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+header{background-color:var(--accent);background-image:linear-gradient(#ffffff0c 1px,transparent 1px),linear-gradient(90deg,#ffffff0c 1px,transparent 1px);background-size:20px 20px;color:white}
+.bar,main{max-width:640px;margin:auto;padding:16px}
+.bar,.row{display:flex;align-items:center;gap:10px}
+h1,h2,p{margin:0}h1{font-size:21px}h2{font-size:20px}
+.grow{flex:1}small,.note{font-size:13px}.note,small{color:var(--muted)}header small{color:#d6f3fa}
+button,input,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:13px;background:var(--paper);padding:11px 13px;width:100%}
+button{cursor:pointer;font-weight:600;min-height:46px}button:active{transform:scale(.99)}
+header button{background:#ffffff17;width:auto;border-color:#ffffff60;font-size:14px}
+.tabs{background:var(--line);border-radius:16px;padding:4px;display:flex;margin-bottom:12px}
+.tabs button{background:transparent;border:none;color:var(--muted);font-size:14px}
+.tabs [aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 4px #002e441c}
+.primary{background:#da4716;color:white;border:none}
+#list{margin:14px 0;display:grid;gap:10px}
+.card{display:flex;background:var(--paper);align-items:center;border-radius:16px;padding:8px;box-shadow:0 4px 15px #1737460a}
+.card button{border:none;background:transparent}
+.card .open{text-align:left;padding-left:4px;overflow-wrap:anywhere}
+.card .tick{width:48px;flex:none;color:light-dark(#0f6e8c,#72d9ed);font-size:23px;padding:5px}
+.card small{display:block;font-weight:400;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{text-align:center;padding:34px 12px;border:1px dashed var(--line);border-radius:16px}
+.empty p{margin-top:8px}
+label{display:block;font-size:14px;font-weight:600;margin:16px 0}
+input,textarea{display:block;margin-top:6px;font-size:16px;font-weight:400}
+textarea{resize:vertical;min-height:140px}
+#remove{color:light-dark(#b42626,#ffa6a6);margin-top:18px}
+#msg{color:light-dark(#af2414,#ffac9f);margin-top:10px}
+.privacy{margin-top:20px;line-height:1.6}
+[hidden]{display:none!important}
+</style></head><body>
+<header><div class="bar"><div class="grow"><h1>Shaxsiy</h1><small>Dala daftari</small></div>
+<button id="lock">Qulflash</button></div></header>
+<main>
+<section id="home" hidden>
+<div class="tabs"><button id="active"></button><button id="arch"></button></div>
+<input id="query" type="search" aria-label="Qidirish" placeholder="Ish yoki izoh bo‘yicha qidirish" autocomplete="off">
+<div id="list"></div>
+<button class="primary" id="add">＋ Yangi shaxsiy ish</button>
+<p class="note privacy">Yozuvlar faqat shu telefonda saqlanadi. Ular kompyuterga, AI tahliliga va umumiy zaxiraga yuborilmaydi. Ilovani o‘chirsangiz, shaxsiy yozuvlar ham o‘chadi.</p>
+</section>
+<section id="edit" hidden>
+<h2 id="heading"></h2>
+<label>Ish nomi<input id="title" maxlength="160" autocomplete="off" spellcheck="false" placeholder="Masalan, kitob olish"></label>
+<label>Muddat (ixtiyoriy)<input id="date" type="date"></label>
+<label>Izoh<textarea id="notes" maxlength="16000" spellcheck="false" autocomplete="off" placeholder="Tafsilotlarni yozing…"></textarea></label>
+<p class="note">Bo‘limdan chiqishdan oldin o‘zgarishlarni saqlang.</p>
+<div class="row" style="margin-top:14px"><button id="cancel">Bekor qilish</button><button class="primary" id="save">Saqlash</button></div>
+<button id="remove">O‘chirish</button>
+</section>
+<p id="msg" role="alert"></p>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+let rows=[],archive=false,editing=-1,confirmDelete=false;
+function report(text){el('msg').textContent=text}
+function persist(next){
+  try{if(window.Personal.save(JSON.stringify(next))){rows=next;return true}}catch{}
+  report('Saqlanmadi. Telefon xotirasini tekshiring va qayta urinib ko‘ring.');
+  return false
+}
+function button(text,cls,handler){
+  const b=document.createElement('button');b.className=cls;b.textContent=text;b.onclick=handler;return b
+}
+function draw(){
+  const active=rows.filter(x=>!x.done).length;
+  el('active').textContent='Faol ishlar · '+active;el('arch').textContent='Arxiv · '+(rows.length-active);
+  el('active').setAttribute('aria-pressed',String(!archive));el('arch').setAttribute('aria-pressed',String(archive));
+  const list=el('list'),q=el('query').value.trim().toLowerCase();list.replaceChildren();
+  rows.forEach((r,i)=>{
+    if(r.done!==archive||!(r.title+' '+r.notes+' '+r.date).toLowerCase().includes(q))return;
+    const card=document.createElement('div');card.className='card';
+    const tick=button(r.done?'✓':'○','tick',()=>{
+      const next=rows.slice();next[i]={...r,done:!r.done};
+      if(persist(next)){report('');draw()}
+    });
+    tick.setAttribute('aria-label',(r.done?'Faol ishlarga qaytarish — ':'Bajarildi — ')+r.title);
+    const open=button(r.title,'open grow',()=>edit(i));
+    const detail=document.createElement('small');
+    detail.textContent=[r.date&&r.date.split('-').reverse().join('.'),r.notes].filter(Boolean).join(' · ');
+    open.append(detail);card.append(tick,open);list.append(card)
+  });
+  if(!list.childElementCount){
+    const empty=document.createElement('div');empty.className='empty';
+    empty.textContent=q?'Hech narsa topilmadi':archive?'Arxiv bo‘sh':'Hozircha shaxsiy ish yo‘q';
+    list.append(empty)
+  }
+}
+function showList(){el('home').hidden=false;el('edit').hidden=true;report('');draw();window.scrollTo(0,0)}
+function backToList(){if(el('edit').hidden)return false;showList();return true}
+function edit(i){
+  editing=i;confirmDelete=false;report('');
+  el('heading').textContent=i<0?'Yangi shaxsiy ish':'Ishni tahrirlash';
+  for(const key of ['title','date','notes'])el(key).value=rows[i]?.[key]||'';
+  el('remove').hidden=i<0;el('remove').textContent='O‘chirish';
+  el('home').hidden=true;el('edit').hidden=false;window.scrollTo(0,0);el('title').focus()
+}
+el('lock').onclick=()=>window.Personal.lock();
+el('add').onclick=()=>edit(-1);el('cancel').onclick=showList;
+el('query').oninput=draw;
+for(const id of ['active','arch'])el(id).onclick=()=>{archive=id==='arch';el('query').value='';showList()};
+el('save').onclick=()=>{
+  const title=el('title').value.trim();
+  if(!title){report('Ish nomini kiriting.');el('title').focus();return}
+  const item={title,date:el('date').value,notes:el('notes').value.trim(),done:rows[editing]?.done||false};
+  const next=rows.slice();if(editing<0)next.unshift(item);else next[editing]=item;
+  if(persist(next)){archive=item.done;el('query').value='';showList()}
+};
+el('remove').onclick=()=>{
+  if(editing<0)return;
+  if(!confirmDelete){confirmDelete=true;el('remove').textContent='Ha, butunlay o‘chirish';return}
+  if(persist(rows.filter((_,i)=>i!==editing)))showList()
+};
+try{
+  const data=JSON.parse(window.Personal.read());
+  if(!Array.isArray(data)||!data.every(r=>typeof r.title==='string'&&typeof r.done==='boolean'))throw Error();
+  rows=data;showList()
+}catch{report('Shaxsiy bo‘limni ochib bo‘lmadi. Qayta kirib ko‘ring.')}
+</script></body></html>

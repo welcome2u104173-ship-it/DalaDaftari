@@ -77,6 +77,14 @@ import kotlin.math.abs
  */
 class Bridge(private val act: MainActivity) {
 
+    @JavascriptInterface
+    fun openPersonal() {
+        act.runOnUiThread {
+            if (act.hasWindowFocus() && !act.isFinishing)
+                act.startActivity(android.content.Intent(act, PersonalActivity::class.java))
+        }
+    }
+
     private val model by lazy { Generation.getClient() }
     private val jobs = ConcurrentHashMap<String, Job>()
     private val aiLock = Mutex()

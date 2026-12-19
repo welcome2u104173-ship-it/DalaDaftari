@@ -67,6 +67,7 @@ button{cursor:pointer}
 
 <style>
 .view{display:none;padding:12px 0}
+#sections{gap:6px;flex-wrap:nowrap}#sections .btn{padding:8px 3px;gap:4px;font-size:clamp(13px,3.8vw,16px);white-space:nowrap}
 .view.on{display:block}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .in,select.in,textarea.in{width:100%;min-height:46px;border:1px solid transparent;background:var(--card);border-radius:12px;padding:10px 12px;font-size:16px;box-shadow:var(--shadow);transition:border-color .15s,box-shadow .15s}
@@ -137,6 +138,7 @@ div.f{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-bott
   <div class="bar" id="sections" role="group" aria-label="Ish bo‘limi">
     <button class="btn pri" style="flex:1" data-section="ish" aria-pressed="true">Loyiha</button>
     <button class="btn" style="flex:1" data-section="usta" aria-pressed="false">Usta aka</button>
+    <button class="btn" id="openPersonal" aria-label="Shaxsiy" style="flex:1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0v3M12 14v3"/></svg>Shaxsiy</button>
   </div>
   <div class="upd" id="updBar" hidden><span id="updTxt">Yangi versiya tayyor</span><button class="btn pri" id="updBtn">Yangilash</button></div>
   <div class="seg" id="seg"><button class="on" data-arch="0">Faol ishlar <b id="nAct">0</b></button><button data-arch="1">Arxiv <b id="nArc">0</b></button></div>
@@ -541,9 +543,13 @@ const sectionOf=o=>o?.section||'ish', here=o=>sectionOf(o)===section;
 const sectionKey=(key,s=section)=>s==='ish'?key:key+'-usta';
 const sectionPath=(path,s=section)=>s==='usta'?path.replace('/dala/','/dala/usta/'):path;
 const drafts={};
+$('#openPersonal').onclick=()=>{
+  if(window.Android?.openPersonal)Android.openPersonal();
+  else toast('Shaxsiy bo‘lim telefon ilovasida barmoq izi yoki ekran kodi bilan ochiladi.');
+};
 function showSection(){
   $('#sectionTitle').textContent=section==='usta'?'Usta aka · Qurilish':'Loyiha';
-  document.querySelectorAll('#sections button').forEach(b=>{
+  document.querySelectorAll('#sections [data-section]').forEach(b=>{
     const active=b.dataset.section===section;
     b.classList.toggle('pri',active);b.setAttribute('aria-pressed',String(active));
   });
