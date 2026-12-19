@@ -652,6 +652,10 @@ class Bridge(private val act: MainActivity) {
     }
 
     @JavascriptInterface
+    fun officeWifi(action: String, name: String): String =
+        OfficeWifi.configure(act.applicationContext, action, name)
+
+    @JavascriptInterface
     fun geoStatus(): String = JSONObject()
         .put("fine", act.hasPerm(Manifest.permission.ACCESS_FINE_LOCATION))
         .put("bg", act.hasPerm(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
@@ -1175,6 +1179,7 @@ class GeoBoot : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             try { GeoFence.register(ctx) } catch (_: Exception) {}
+            runCatching { OfficeWifi.restore(ctx, intent.action == Intent.ACTION_BOOT_COMPLETED) }
             try { Meet.schedule(ctx) } catch (_: Exception) {}
         }
     }

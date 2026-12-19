@@ -151,6 +151,23 @@ div.f{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-bott
     <button class="btn" id="cpJson">Nusxa</button>
     <label class="btn">Import<input type="file" id="impFile" accept=".json,application/json" hidden></label>
   </div>
+  <div class="geoc" id="officeCard" hidden>
+    <div class="row"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 8Q12 0 22 8M5 12Q12 6 19 12M8.5 16Q12 13 15.5 16"/><circle cx="12" cy="20" r="1"/></svg></span>
+      <div style="flex:1"><b>Ishxona Wi-Fi eslatmasi</b><small id="officeStat" role="status">O‘chirilgan</small></div>
+      <label class="tgl"><input type="checkbox" id="officeOn" aria-label="Ishxona eslatmasini yoqish"><span></span></label>
+    </div>
+    <button class="lnk" id="officeEdit" aria-expanded="false">Wi-Fi tanlash</button>
+    <div id="officeOptions" hidden>
+      <p class="note">Ishxona Wi-Fi’iga ulangandan 1 daqiqa o‘tib, oyoqlaringizni issiq tutishni eslatamiz. Bir ulanishda bir marta.</p>
+      <p class="note">Wi-Fi nomini fonda aniqlash uchun aniq joylashuvga «Har doim» va bildirishnomalarga ruxsat bering.</p>
+      <button class="btn" id="officeHere" style="width:100%">Shu Wi-Fi’ni tanlash</button>
+      <div class="row" style="margin-top:10px">
+        <input class="in" id="officeName" placeholder="Wi-Fi nomi" aria-label="Ishxona Wi-Fi nomi" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" style="flex:1">
+        <button class="btn pri" id="officeSave">Saqlash</button>
+      </div>
+      <button class="lnk" id="officeFix" hidden>Ruxsatlarni sozlash</button>
+    </div>
+  </div>
   <div class="geoc" id="geoCard" hidden>
     <div class="row"><span class="ico"><svg><use href="#i-pin"/></svg></span><div style="flex:1"><b>Obyekt yaqinida eslatma</b><small id="geoStat">O'chirilgan</small></div>
       <label class="tgl"><input type="checkbox" id="geoOn"><span></span></label></div>
@@ -1079,7 +1096,7 @@ async function syncCalls(force){if(!NATIVE||syncing)return 0;try{if(!Android.has
     if(ch){calls.sort((a,b)=>b.date-a.date);r.calls=calls;await store.put(r);n++}}}
   finally{syncing=false}
   if(n){renderList();if($('#v-tahlil').classList.contains('on'))renderStats()}return n}
-window.onAppResume=()=>{renderMeet();if(PCON()){pcRefresh();try{Android.pcKick()}catch(e){}}syncCalls();if(window.__share)window.__share();checkUpd(false);fillAddrs();window.__open();syncGeoSoon()};
+window.onAppResume=()=>{officeSync();renderMeet();if(PCON()){pcRefresh();try{Android.pcKick()}catch(e){}}syncCalls();if(window.__share)window.__share();checkUpd(false);fillAddrs();window.__open();syncGeoSoon()};
 
 /* ---------- Telegram va ulashilgan ma'lumotlar ---------- */
 function tgLink(v){v=(v||'').trim();if(!v)return'';if(/^https?:\/\//.test(v))return v.startsWith('https://')?v:'';const d=v.replace(/[^\d+]/g,'');
@@ -1221,6 +1238,59 @@ $('#geoOn').addEventListener('change',async e=>{const c=geoCfg();c.on=e.target.c
   syncGeo()});
 $('#geoR').addEventListener('change',e=>{const c=geoCfg();c.r=+e.target.value;geoSave(c);syncGeo()});
 $('#geoFix').addEventListener('click',async()=>{const p=await geoPerm();if(!p.bg){toast('Sozlamalar → Ruxsatlar → Joylashuv → «Har doim ruxsat berish»');try{Android.openAppSettings()}catch(e){}}syncGeo()});
+function officeOptions(open){
+  $('#officeOptions').hidden=!open;
+  $('#officeEdit').setAttribute('aria-expanded',String(open));
+  $('#officeEdit').textContent=open?'Yopish':'Wi-Fi tanlash';
+}
+function officeSync(action='refresh',name=''){
+  if(!window.Android?.officeWifi)return;
+  $('#officeCard').hidden=false;
+  try{
+    const s=JSON.parse(Android.officeWifi(action,name));
+    const errors={
+      wifi:'Wi-Fi’ga ulaning yoki tarmoq nomini kiriting.',
+      location:'Aniq joylashuvga «Har doim» ruxsat bering.',
+      notif:'Ilova va ishxona eslatmasi uchun bildirishnomalarni yoqing.',
+      gps:'Telefonda joylashuv xizmatini yoqing.',
+      register:'Wi-Fi kuzatuvini yoqib bo‘lmadi. Qayta urinib ko‘ring.',
+      alarm:'Eslatmani belgilab bo‘lmadi. Qayta urinib ko‘ring.'
+    };
+    $('#officeOn').checked=s.on;
+    $('#officeStat').textContent=[s.name,errors[s.error]||(s.on?'Yoqilgan · 1 daqiqadan keyin':'O‘chirilgan')].filter(Boolean).join(' · ');
+    $('#officeFix').hidden=!['location','notif'].includes(s.error);
+    if(s.error)officeOptions(true);
+    else if(action!=='refresh'){
+      $('#officeName').value=s.name||'';
+      officeOptions(false);
+      toast(s.on?'Ishxona eslatmasi yoqildi':'Ishxona eslatmasi o‘chirildi');
+    }else if(!$('#officeName').value)$('#officeName').value=s.name||'';
+    return s;
+  }catch(e){$('#officeStat').textContent='Sozlamani tekshirib bo‘lmadi.'}
+}
+async function enableOffice(action){
+  const name=$('#officeName').value;
+  if(action==='manual'&&(!name.trim()||new TextEncoder().encode(name.trim()).length>32)){
+    toast('Wi-Fi nomini tekshiring');return;
+  }
+  const controls=['#officeOn','#officeHere','#officeSave'].map(id=>$(id));
+  controls.forEach(c=>c.disabled=true);
+  try{
+    const p=JSON.parse(Android.geoStatus());
+    if(!p.fine||!p.notif||!p.bg)await geoPerm();
+    officeSync(action,name);
+  }finally{controls.forEach(c=>c.disabled=false)}
+}
+$('#officeEdit').onclick=()=>officeOptions($('#officeOptions').hidden);
+$('#officeHere').onclick=()=>enableOffice('use');
+$('#officeSave').onclick=()=>enableOffice('manual');
+$('#officeFix').onclick=()=>Android.openAppSettings();
+$('#officeOn').onchange=e=>{
+  if(!e.target.checked){officeSync('off');return}
+  if(!$('#officeName').value.trim()){e.target.checked=false;officeOptions(true);return}
+  enableOffice('manual');
+};
+officeSync();
 window.__open=()=>{try{const id=(Android.takeOpen()||'').split('#')[0];const target=id.startsWith('m:')?allMeets.find(m=>m.id===id.slice(2)):allRecs.find(r=>r.id===id);if(target&&!switchSection(sectionOf(target)))return;if(id.startsWith('m:')){const mid=id.slice(2);if(location.hash!=='#uchrashuvlar')location.hash='uchrashuvlar';setTimeout(()=>openMeet(mid),90);return}if(id&&recs.some(r=>r.id===id)){if(location.hash!=='#yozuvlar')location.hash='yozuvlar';setTimeout(()=>openRec(id),60)}}catch(e){}};
 
 /* ---------- navigatsiya ---------- */
