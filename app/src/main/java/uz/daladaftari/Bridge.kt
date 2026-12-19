@@ -673,7 +673,7 @@ class Bridge(private val act: MainActivity) {
     // ---------------- Kompyuterga yig'ish (Ish jadvali, Wi‑Fi) ----------------
     private fun pcHook() {
         if (PcSync.onChange == null) PcSync.onChange = { emit("__pc") }
-        PcSync.onPoke = { task, title -> emit("__pcPoke", task, title) }
+        PcSync.onPoke = { task, title, section -> emit("__pcPoke", task, title, section) }
         PcSync.startServer(act)
     }
 

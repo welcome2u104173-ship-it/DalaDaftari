@@ -197,7 +197,7 @@ object PcSync {
     // ---------------- Kompyuterdan so'rov (Ish jadvalida papka bosilganda) ----------------
     const val PHONE_PORT = 47821
     @Volatile private var serverOn = false
-    var onPoke: ((String, String) -> Unit)? = null
+    var onPoke: ((String, String, String) -> Unit)? = null
 
     fun startServer(ctx: Context) {
         if (serverOn) return
@@ -253,7 +253,7 @@ object PcSync {
         // Kompyuterning hozirgi manzili shu ulanishdan ma'lum
         c.inetAddress?.hostAddress?.let { ip -> if (ip != host(ctx)) p(ctx).edit().putString("host", ip).apply() }
         val j = try { JSONObject(String(body, Charsets.UTF_8)) } catch (_: Exception) { JSONObject() }
-        main.post { try { onPoke?.invoke(j.optString("task"), j.optString("t")) } catch (_: Exception) {}; kick(ctx) }
+        main.post { try { onPoke?.invoke(j.optString("task"), j.optString("t"), j.optString("section", "ish")) } catch (_: Exception) {}; kick(ctx) }
     }
 
     // ---------------- Avtomatik ulanish (Ulash tugmasisiz) ----------------
@@ -397,15 +397,16 @@ object PcSync {
         items.forEach { (path, b) -> man.put(JSONObject().put("p", path).put("h", sha1(b)).put("n", b.size)) }
         val tok = token(ctx)
         val net = wifi(ctx)?.first ?: run { setErr(ctx, "Wi‑Fi yo'q — ulanganda yuboriladi"); return false }
+        val route = if (rec.optString("section") == "usta") "/dala/usta" else "/dala"
         val beginBody = JSONObject().put("rec", rec).put("files", man).toString().toByteArray()
-        var r = try { http(net, "POST", "http://${host(ctx)}:$PORT/dala/begin", beginBody, tok) }
+        var r = try { http(net, "POST", "http://${host(ctx)}:$PORT$route/begin", beginBody, tok) }
         catch (e: Exception) {
-            if (rescan(ctx)) http(net, "POST", "http://${host(ctx)}:$PORT/dala/begin", beginBody, tok)
+            if (rescan(ctx)) http(net, "POST", "http://${host(ctx)}:$PORT$route/begin", beginBody, tok)
             else { setErr(ctx, "Kompyuter topilmadi — Ish jadvali ochiq va bitta Wi‑Fi'da bo'lsin"); return false }
         }
         if (r.first == 401) { p(ctx).edit().putString("token", "").apply(); setErr(ctx, "Kompyuterda uzilgan — qayta ulang"); return false }
         if (r.first != 200) { setErr(ctx, errOf(r.second, r.first)); return false }
-        val base = "http://${host(ctx)}:$PORT/dala"
+        val base = "http://${host(ctx)}:$PORT$route"
         val need = JSONObject(r.second).optJSONArray("need") ?: JSONArray()
         for (i in 0 until need.length()) {
             val path = need.getString(i)

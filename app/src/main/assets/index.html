@@ -60,7 +60,7 @@ button{cursor:pointer}
 </style>
 <header class="top"><div class="wrap">
   <svg class="logo" viewBox="18 18 72 72" aria-hidden="true"><defs><linearGradient id="lgB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1fb0cf"/><stop offset="1" stop-color="#0c5f7a"/></linearGradient><linearGradient id="lgP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#E2471A"/></linearGradient></defs><rect x="18" y="18" width="72" height="72" fill="url(#lgB)"/><g transform="translate(-4,-3)"><path d="M38,31h28a4,4 0 0 1 4,4v40a4,4 0 0 1 -4,4h-28a4,4 0 0 1 -4,-4v-40a4,4 0 0 1 4,-4z" fill="#fff"/><path d="M34,35a4,4 0 0 1 4,-4h3v48h-3a4,4 0 0 1 -4,-4z" fill="#BFE3EC"/><path d="M46,42h17M46,49h17M46,56h12" stroke="#9CC3CF" stroke-width="2.4" stroke-linecap="round"/><path d="M70,52c-7,0 -12.5,5.4 -12.5,12.1c0,8.6 12.5,19.4 12.5,19.4s12.5,-10.8 12.5,-19.4c0,-6.7 -5.5,-12.1 -12.5,-12.1z" fill="url(#lgP)"/><circle cx="70" cy="64" r="4.6" fill="#fff"/><path d="M63,30l1.4,3.6l3.6,1.4l-3.6,1.4l-1.4,3.6l-1.4,-3.6l-3.6,-1.4l3.6,-1.4z" fill="#FFC94A"/></g></svg>
-  <div class="grow"><h1>Dala daftari</h1><p>Yig'ish · tekshirish · AI tahlil</p></div>
+  <div class="grow"><h1>Dala daftari</h1><p id="sectionTitle">Loyiha</p></div>
   <span class="chip" id="netChip"><span class="dot" id="netDot"></span><span id="netTxt">Onlayn</span></span>
   <span class="chip" id="cntChip">0 yozuv</span>
 </div></header>
@@ -134,6 +134,10 @@ div.f{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-bott
 </style>
 <main class="wrap">
 <section class="view" id="v-yozuvlar">
+  <div class="bar" id="sections" role="group" aria-label="Ish bo‘limi">
+    <button class="btn pri" style="flex:1" data-section="ish" aria-pressed="true">Loyiha</button>
+    <button class="btn" style="flex:1" data-section="usta" aria-pressed="false">Usta aka</button>
+  </div>
   <div class="upd" id="updBar" hidden><span id="updTxt">Yangi versiya tayyor</span><button class="btn pri" id="updBtn">Yangilash</button></div>
   <div class="seg" id="seg"><button class="on" data-arch="0">Faol ishlar <b id="nAct">0</b></button><button data-arch="1">Arxiv <b id="nArc">0</b></button></div>
   <div class="bar"><input class="in" id="q" type="search" placeholder="Qidirish: nom, manzil, izoh…" style="flex:1"></div>
@@ -531,8 +535,37 @@ const store={db:null,mem:new Map(),
   async mPut(o){if(!this.db){this.mm.set(o.id,o);return}try{await this.req('readwrite',s=>s.put(o),'meet')}catch(e){toast('Saqlashda xato: '+(e?.name||''))}},
   async mDel(id){if(!this.db){this.mm.delete(id);return}await this.req('readwrite',s=>s.delete(id),'meet')}
 };
-let recs=[],meets=[];
-const load=async()=>{recs=(await store.all()).sort((a,b)=>b.createdAt-a.createdAt);$('#cntChip').textContent=recs.length+' yozuv';if(window.syncGeoSoon)syncGeoSoon()};
+let recs=[],meets=[],allRecs=[],allMeets=[];
+let section=localStorage.getItem('dd-section')==='usta'?'usta':'ish';
+const sectionOf=o=>o?.section||'ish', here=o=>sectionOf(o)===section;
+const sectionKey=(key,s=section)=>s==='ish'?key:key+'-usta';
+const sectionPath=(path,s=section)=>s==='usta'?path.replace('/dala/','/dala/usta/'):path;
+const drafts={};
+function showSection(){
+  $('#sectionTitle').textContent=section==='usta'?'Usta aka · Qurilish':'Loyiha';
+  document.querySelectorAll('#sections button').forEach(b=>{
+    const active=b.dataset.section===section;
+    b.classList.toggle('pri',active);b.setAttribute('aria-pressed',String(active));
+  });
+}
+function switchSection(next){
+  if(next===section)return true;
+  if(!['ish','usta'].includes(next)||vr||dk||syncing||!$('#aiStop').hidden){toast('Joriy amal tugashini kuting');return false}
+  drafts[section]={draft,editing};
+  section=next;localStorage.setItem('dd-section',section);
+  recs=allRecs.filter(here);meets=allMeets.filter(here);
+  pcTasks=[];pcTasksAt=0;pcRun=null;pcRunId='';
+  try{pcTasks=JSON.parse(localStorage.getItem(sectionKey('dd-ijtasks'))||'[]')}catch(e){}
+  pcHubSince=+(localStorage.getItem(sectionKey('dd-hub-since'))||0);
+  draft=drafts[next]?.draft||blank();editing=drafts[next]?.editing||false;
+  $('#q').value='';showArch=false;filt='Hammasi';$('#aiOut').textContent='';
+  $('#cntChip').textContent=recs.length+' yozuv';
+  showSection();fillForm();renderList();renderMeet();hubPoll();
+  return true;
+}
+$('#sections').onclick=e=>{const b=e.target.closest('[data-section]');if(b)switchSection(b.dataset.section)};
+showSection();
+const load=async()=>{allRecs=(await store.all()).sort((a,b)=>b.createdAt-a.createdAt);recs=allRecs.filter(here);$('#cntChip').textContent=recs.length+' yozuv';if(window.syncGeoSoon)syncGeoSoon()};
 
 /* ---------- measurements ---------- */
 const calc=m=>{const l=+m.l||0,w=+m.w||0,h=+m.h||0,q=m.q===''||m.q==null?1:+m.q||0;
@@ -668,7 +701,7 @@ function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const iss=chec
 
 /* ---------- form ---------- */
 let draft=null,editing=false;
-const blank=()=>({id:uid(),title:'',type:TYPES[0],state:STATES[0],person:'',phone:'',tg:'',address:'',notes:'',gps:null,measures:[{n:'',l:'',w:'',h:'',q:''}],photos:[],sketches:[],voices:[],locs:[]});
+const blank=()=>({section,id:uid(),title:'',type:TYPES[0],state:STATES[0],person:'',phone:'',tg:'',address:'',notes:'',gps:null,measures:[{n:'',l:'',w:'',h:'',q:''}],photos:[],sketches:[],voices:[],locs:[]});
 $('#f-type').innerHTML=TYPES.map(t=>`<option>${esc(t)}</option>`).join('');
 $('#f-state').innerHTML=STATES.map(t=>`<option>${esc(t)}</option>`).join('');
 const F=['title','type','state','person','phone','tg','address','remind','notes'];
@@ -881,7 +914,7 @@ $('#expCsv').addEventListener('click',()=>{const q=v=>'"'+String(v??'').replace(
   recs.forEach(r=>rows.push([fdate(r.createdAt),r.title,r.type,r.state,r.person,r.phone,r.address,r.gps?.lat,r.gps?.lng,(r.measures||[]).map(m=>`${m.n}: ${[m.l,m.w,m.h].filter(Boolean).join('x')} x${m.q||1}`).join('; '),totStr(totals(r.measures||[])),r.photos?.length||0,check(r,recs).filter(i=>i.sev==='b').map(i=>i.msg).join('; '),r.notes]));
   saveFile('dala-daftari-'+stamp()+'.csv','﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n'))});
 $('#cpJson').addEventListener('click',async()=>{const t=JSON.stringify(recs.map(({photos,...r})=>({...r,photos:photos?.length||0})),null,1);try{if(NATIVE)Android.copyText(t);else await navigator.clipboard.writeText(t);toast('Nusxa olindi (rasmlarsiz)')}catch(e){toast('Nusxa olib bo\'lmadi')}});
-$('#impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());const L=Array.isArray(d)?d:d.records;let n=0;for(const r of L||[]){if(r&&r.id&&r.createdAt){await store.put(r);n++}}let k=0;for(const m of (Array.isArray(d)?[]:d.meetings)||[]){if(m&&m.id&&m.at){await store.mPut(m);k++}}await load();await loadM();renderAll();renderMeet();syncMeet();toast(n+' ta yozuv'+(k?', '+k+' ta uchrashuv':'')+' import qilindi')}catch(err){toast('Import xatosi: fayl noto\'g\'ri')}e.target.value=''});
+$('#impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());const L=Array.isArray(d)?d:d.records;let n=0;for(const r of L||[]){if(r&&r.id&&r.createdAt&&here(r)&&!allRecs.some(x=>x.id===r.id&&!here(x))){await store.put(r);n++}}let k=0;for(const m of (Array.isArray(d)?[]:d.meetings)||[]){if(m&&m.id&&m.at&&here(m)&&!allMeets.some(x=>x.id===m.id&&!here(x))&&(!m.recId||!allRecs.some(x=>x.id===m.recId&&!here(x)))){await store.mPut(m);k++}}await load();await loadM();renderAll();renderMeet();syncMeet();toast(n+' ta yozuv'+(k?', '+k+' ta uchrashuv':'')+' import qilindi')}catch(err){toast('Import xatosi: fayl noto\'g\'ri')}e.target.value=''});
 
 /* ---------- analysis view ---------- */
 function bars(el,obj){const max=Math.max(1,...Object.values(obj));const E=Object.entries(obj).filter(([,v])=>v);
@@ -1162,10 +1195,10 @@ const geoCfg=()=>{try{return Object.assign({on:false,r:300},JSON.parse(localStor
 const geoSave=c=>{try{localStorage.setItem(GEOK,JSON.stringify(c))}catch(e){}};
 const geoText=r=>{const p=[];if(r.remind?.trim())p.push('🔔 '+r.remind.trim());
   const who=[r.person,phones(r)[0]].filter(Boolean).join(', ');if(who)p.push('Mas\'ul: '+who);
-  const iss=check(r,recs).filter(i=>i.sev!=='i').slice(0,3).map(i=>'• '+i.msg);if(iss.length)p.push('Tekshiruv:\n'+iss.join('\n'));
+  const iss=check(r,allRecs.filter(x=>sectionOf(x)===sectionOf(r))).filter(i=>i.sev!=='i').slice(0,3).map(i=>'• '+i.msg);if(iss.length)p.push('Tekshiruv:\n'+iss.join('\n'));
   if(!p.length)p.push(r.address||'Obyekt ma\'lumotlarini ko\'rib chiqing.');return p.join('\n').slice(0,900)};
 function syncGeo(){if(!NATIVE||!window.Android||!Android.setGeofences)return;const c=geoCfg();
-  const items=recs.filter(r=>r.gps&&!r.geoNo&&r.state!=='Tugallangan').sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0)).slice(0,95)
+  const items=allRecs.filter(r=>r.gps&&!r.geoNo&&r.state!=='Tugallangan').sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0)).slice(0,95)
     .flatMap(r=>{const t=geoText(r);return[{id:r.id,title:r.title||'Obyekt',lat:+r.gps.lat,lng:+r.gps.lng,text:t},...(r.locs||[]).filter(p=>isFinite(p.lat)&&isFinite(p.lng)).map((p,i)=>({id:r.id+'#'+i,title:(r.title||'Obyekt')+' — '+(p.name||'nuqta '+(i+2)),lat:+p.lat,lng:+p.lng,text:t}))]}).slice(0,95);
   let st='';try{st=Android.setGeofences(JSON.stringify({on:!!c.on,r:+c.r||300,items}))}catch(e){st='error'}renderGeo(st)}
 let geoT=0;window.syncGeoSoon=()=>{clearTimeout(geoT);geoT=setTimeout(syncGeo,800)};
@@ -1182,7 +1215,7 @@ $('#geoOn').addEventListener('change',async e=>{const c=geoCfg();c.on=e.target.c
   syncGeo()});
 $('#geoR').addEventListener('change',e=>{const c=geoCfg();c.r=+e.target.value;geoSave(c);syncGeo()});
 $('#geoFix').addEventListener('click',async()=>{const p=await geoPerm();if(!p.bg){toast('Sozlamalar → Ruxsatlar → Joylashuv → «Har doim ruxsat berish»');try{Android.openAppSettings()}catch(e){}}syncGeo()});
-window.__open=()=>{try{const id=(Android.takeOpen()||'').split('#')[0];if(id.startsWith('m:')){const mid=id.slice(2);if(location.hash!=='#uchrashuvlar')location.hash='uchrashuvlar';setTimeout(()=>openMeet(mid),90);return}if(id&&recs.some(r=>r.id===id)){if(location.hash!=='#yozuvlar')location.hash='yozuvlar';setTimeout(()=>openRec(id),60)}}catch(e){}};
+window.__open=()=>{try{const id=(Android.takeOpen()||'').split('#')[0];const target=id.startsWith('m:')?allMeets.find(m=>m.id===id.slice(2)):allRecs.find(r=>r.id===id);if(target&&!switchSection(sectionOf(target)))return;if(id.startsWith('m:')){const mid=id.slice(2);if(location.hash!=='#uchrashuvlar')location.hash='uchrashuvlar';setTimeout(()=>openMeet(mid),90);return}if(id&&recs.some(r=>r.id===id)){if(location.hash!=='#yozuvlar')location.hash='yozuvlar';setTimeout(()=>openRec(id),60)}}catch(e){}};
 
 /* ---------- navigatsiya ---------- */
 function navTo(r){const g=r.gps&&isFinite(r.gps.lat)&&isFinite(r.gps.lng)?r.gps:null,addr=(r.address||'').trim();
@@ -1252,7 +1285,7 @@ const mPill=m=>{let[t,c]=MST[m.status]||MST.plan;if(m.status==='plan'&&m.at<Date
 const mRec=m=>m.recId?recs.find(r=>r.id===m.recId):null;
 const mTel=m=>((m.phone||'').split(/[,;]/).map(x=>x.trim()).find(x=>x.replace(/\D/g,'').length>=7))||'';
 const isUp=m=>m.status==='plan'&&m.at>=day0(Date.now());
-const loadM=async()=>{meets=(await store.mAll()).sort((a,b)=>a.at-b.at);mBadge()};
+const loadM=async()=>{allMeets=(await store.mAll()).sort((a,b)=>a.at-b.at);meets=allMeets.filter(here);mBadge()};
 function mBadge(){const n=meets.filter(m=>m.status==='plan'&&day0(m.at)===day0(Date.now())&&m.at>=Date.now()-36e5).length;const b=$('#mBadge');if(b){b.textContent=n;b.hidden=!n}}
 
 const mCard=m=>{const r=mRec(m),pl=m.place||r?.address||'',past=m.status!=='plan'||m.at<Date.now();
@@ -1278,7 +1311,7 @@ setInterval(()=>{if(document.visibilityState==='visible'&&$('#v-uchrashuvlar').c
 
 /* eslatma: Android bildirishnomalari (AlarmManager) */
 function syncMeet(nowId){if(!NATIVE||!window.Android||!Android.setMeetings)return;const now=Date.now();
-  const items=meets.filter(m=>m.status==='plan'&&+m.remind>=0&&(m.at-m.remind*6e4>now||(m.id===nowId&&m.at>now))).map(m=>{const r=mRec(m),g=r?.gps,pl=m.place||r?.address||'',w=+m.remind;
+  const items=allMeets.filter(m=>m.status==='plan'&&+m.remind>=0&&(m.at-m.remind*6e4>now||(m.id===nowId&&m.at>now))).map(m=>{const r=allRecs.find(x=>x.id===m.recId&&sectionOf(x)===sectionOf(m)),g=r?.gps,pl=m.place||r?.address||'',w=+m.remind;
     return{id:m.id,notifyAt:Math.max(now+5000,m.at-w*6e4),at:m.at,title:`🗓 ${hhmm(m.at)} · ${m.topic||m.who||'Uchrashuv'}`,
       text:[w===0?'Uchrashuv hozir boshlanadi':remTxt(w).replace(' oldin','dan keyin')+' boshlanadi',m.who?'👤 '+m.who:'',r?'🏗 '+(r.title||''):'',pl?'📍 '+pl:'',m.notes?m.notes.split('\n')[0]:''].filter(Boolean).join('\n'),
       tel:mTel(m)||(r?phones(r)[0]||'':''),lat:g?.lat,lng:g?.lng}});
@@ -1286,7 +1319,7 @@ function syncMeet(nowId){if(!NATIVE||!window.Android||!Android.setMeetings)retur
 const notifPerm=()=>new Promise(res=>{if(!NATIVE||!window.Android||!Android.notifPerm){res('1');return}const id=uid();nbWait[id]={res,rej:()=>res('0')};try{Android.notifPerm(id)}catch(e){delete nbWait[id];res('0')}});
 async function pickContactRaw(){try{if(NATIVE&&Android.pickContact)return await new Promise(res=>{const id=uid();nbWait[id]={res:v=>{try{res(JSON.parse(v))}catch(e){res({})}},rej:()=>res({})};Android.pickContact(id)});
   const c=(await navigator.contacts.select(['name','tel'],{multiple:false}))[0];return c?{name:(c.name||[])[0]||'',num:(c.tel||[])[0]||''}:{}}catch(e){return{}}}
-async function mSave(m,fresh){m.updatedAt=Date.now();await store.mPut(m);await loadM();renderMeet();renderList();syncMeet(fresh?m.id:null);if(m.recId)pcSoon(m.recId)}
+async function mSave(m,fresh){m.section=section;m.updatedAt=Date.now();await store.mPut(m);await loadM();renderMeet();renderList();syncMeet(fresh?m.id:null);if(m.recId)pcSoon(m.recId)}
 
 /* forma */
 const toDateIn=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
@@ -1369,7 +1402,7 @@ function meetBlk(r){const L=meets.filter(m=>m.recId===r.id),up=L.filter(m=>m.sta
 /* ---------- kompyuterga yig'ish (Ish jadvali, Wi-Fi) ---------- */
 const PCON=()=>NATIVE&&!!window.Android&&!!Android.pcState;
 let pcS={},pcTasks=[],pcTasksAt=0;const pcT={};
-try{pcTasks=JSON.parse(localStorage.getItem('dd-ijtasks')||'[]')}catch(e){}
+try{pcTasks=JSON.parse(localStorage.getItem(sectionKey('dd-ijtasks'))||'[]')}catch(e){}
 const pcNb=(fn,...a)=>new Promise((res,rej)=>{const id=uid();nbWait[id]={res,rej};try{Android[fn](id,...a)}catch(e){delete nbWait[id];rej(e)}});
 let pcWas=null;
 function pcRefresh(){if(!PCON())return;try{pcS=JSON.parse(Android.pcState())}catch(e){pcS={}}pcCard();
@@ -1407,7 +1440,7 @@ function pcFiles(r){const F=[],L=[],n2=i=>String(i+1).padStart(2,'0'),T=s=>'\ufe
   const C=(r.calls||[]).filter(c=>c.text);if(C.length){L.push('','QO\'NG\'IROQLAR');C.forEach(c=>L.push(`[${fdate(c.date)}]`,c.text,''))}
   (r.audios||[]).forEach((a,i)=>{if(a.text)L.push(`Telegram ovoz ${i+1}: ${a.text}`)});
   if(r.ai)L.push('','AI XULOSA',r.ai);
-  const M=meets.filter(m=>m.recId===r.id).sort((a,b)=>a.at-b.at);
+  const M=allMeets.filter(m=>sectionOf(m)===sectionOf(r)&&m.recId===r.id).sort((a,b)=>a.at-b.at);
   if(M.length){const U=['UCHRASHUVLAR — '+title,''];
     M.forEach((m,mi)=>{U.push(`${toDateIn(m.at)} ${hhmm(m.at)} · ${(MST[m.status]||MST.plan)[0]} · ${m.topic||'Uchrashuv'}`);if(m.who)U.push('  Kim bilan: '+m.who+(m.phone?' '+m.phone:''));if(m.place)U.push('  Joy: '+m.place);if(m.notes)U.push('  Kun tartibi: '+m.notes);if(m.result)U.push('  Natija: '+m.result);
       (m.voices||[]).forEach((v,k)=>{const p=`ovozlar/uchrashuv_${n2(mi)}_${toDateIn(m.at)}_${n2(k)}.${ext(v.data)}`;F.push({p,data:v.data});U.push('  Ovoz: '+p+(v.text?' — '+v.text:''))});U.push('')});
@@ -1421,11 +1454,11 @@ function pcFiles(r){const F=[],L=[],n2=i=>String(i+1).padStart(2,'0'),T=s=>'\ufe
   F.push({p:'malumot.json',text:JSON.stringify(J,(k,v)=>typeof v==='string'&&v.length>300&&v.startsWith('data:')?undefined:v,1)});
   return F}
 function pcSend(r){if(!PCON()||!pcS.paired||!r||r.sample)return false;
-  try{Android.pcPush(r.id,JSON.stringify({rec:{id:r.id,title:r.title||'',taskId:r.ijTask?.id||''},files:pcFiles(r)}));return true}catch(e){toast('Kompyuterga yuborib bo\'lmadi');return false}}
-function pcSoon(id){if(!PCON()||!pcS.paired||!id)return;clearTimeout(pcT[id]);pcT[id]=setTimeout(async()=>{delete pcT[id];const r=recs.find(x=>x.id===id);if(!r)return;try{await pcLink(r)}catch(e){}pcSend(recs.find(x=>x.id===id)||r)},1500)}
+  try{Android.pcPush(r.id,JSON.stringify({rec:{section:sectionOf(r),id:r.id,title:r.title||'',taskId:r.ijTask?.id||''},files:pcFiles(r)}));return true}catch(e){toast('Kompyuterga yuborib bo\'lmadi');return false}}
+function pcSoon(id){if(!PCON()||!pcS.paired||!id)return;clearTimeout(pcT[id]);pcT[id]=setTimeout(async()=>{delete pcT[id];const r=allRecs.find(x=>x.id===id);if(!r)return;try{if(here(r))await pcLink(r)}catch(e){}pcSend(recs.find(x=>x.id===id)||r)},1500)}
 const _sPut=store.put.bind(store);store.put=async o=>{await _sPut(o);if(o&&o.id)pcSoon(o.id)};
 function pcAll(){const L=recs.filter(r=>!r.sample);let n=0;L.forEach(r=>{if(pcSend(r))n++});toast(n?n+' ta ish kompyuterga yuborilmoqda':'Yuboriladigan ish yo\'q')}
-async function pcLoadTasks(silent){if(!PCON()||!pcS.paired)return;try{const j=JSON.parse(await pcNb('pcTasks'));pcTasks=j.tasks||[];pcTasksAt=Date.now();if(j.staff){pcStaff=j.staff;try{localStorage.setItem('dd-ijstaff',JSON.stringify(pcStaff))}catch(e){}}if(j.hub)hubMark();try{localStorage.setItem('dd-ijtasks',JSON.stringify(pcTasks))}catch(e){}}catch(e){if(!silent)toast(e.message||'Kompyuter topilmadi')}pcRefresh()}
+async function pcLoadTasks(silent){if(!PCON()||!pcS.paired)return;try{const s=section,j=JSON.parse(s==='usta'?await pcCallP('GET','/dala/tasks',''):await pcNb('pcTasks'));if(section!==s)return;pcTasks=j.tasks||[];pcTasksAt=Date.now();if(j.staff){pcStaff=j.staff;try{localStorage.setItem('dd-ijstaff',JSON.stringify(pcStaff))}catch(e){}}if(j.hub)hubMark();try{localStorage.setItem(sectionKey('dd-ijtasks'),JSON.stringify(pcTasks))}catch(e){}}catch(e){if(!silent)toast(e.message||'Kompyuter topilmadi')}pcRefresh()}
 function pcPick(L){return new Promise(res=>{$('#sheetBody').innerHTML=`<div class="grab"></div><h2>Qaysi kompyuter?</h2><div class="picklist">${L.map((c,i)=>`<button class="btn" data-pci="${i}">💻 ${esc(c.pc)} · ${esc(c.ip)}</button>`).join('')}</div>`;
   sheet.dataset.rid='pcpick';sheet.classList.add('on');let done=false;
   $('#sheetBody').onclick=e=>{const b=e.target.closest('[data-pci]');if(!b)return;done=true;sheet.classList.remove('on');res(L[+b.dataset.pci])};
@@ -1448,9 +1481,8 @@ async function pcConnect(){if(pcS.auto){toast(pcS.auto==='pair'?'Kompyuter ekran
     pcRefresh()}
   catch(e){toast('Xato: '+(e?.message||e))}finally{b.disabled=false}}
 /* kompyuterda ishning papkasi bosildi: shu ishga tegishli yozuvlarni yuboramiz */
-window.__pcPoke=(task,title)=>{pcRefresh();if(!pcS.paired)return;const n=ijNorm(title),res=pcS.res||{};
-  let L=recs.filter(r=>!r.sample&&(r.ijTask?.id===task||(!r.ijTask&&(res[r.id]?.task===title||ijNorm(r.title)===n))));
-  if(!L.length)L=recs.filter(r=>!r.sample&&!r.ijTask&&!res[r.id]);
+window.__pcPoke=(task,title,s="ish")=>{const records=allRecs.filter(r=>sectionOf(r)===s);pcRefresh();if(!pcS.paired)return;const n=ijNorm(title),res=pcS.res||{};
+  let L=records.filter(r=>!r.sample&&(r.ijTask?.id===task||(!r.ijTask&&(res[r.id]?.task===title||ijNorm(r.title)===n))));
   L.forEach(r=>pcSend(r));if(L.length)toast('Kompyuter so\'radi: '+L.length+' ta ish yuborilmoqda')};
 $('#pcBtn').addEventListener('click',()=>{if(pcS.paired)pcAll();else pcConnect()});
 $('#pcAll').addEventListener('click',pcAll);
@@ -1467,7 +1499,7 @@ function ijOpts(){const cur=draft?.ijTask?.id||'',L=pcTasks.filter(t=>!t.done||t
 $('#f-ij').addEventListener('change',e=>{const t=pcTasks.find(x=>x.id===e.target.value);draft.ijTask=t?{id:t.id,t:t.t}:null;if(draft.ijWho===undefined)whoOpts()});
 
 /* ish jadvalidagi papkali ishlarni Dala daftariga olish */
-async function pcImport(){await pcLoadTasks(false);const draw=()=>{const linked=new Set(recs.map(r=>r.ijTask?.id).filter(Boolean)),names=new Set(recs.map(r=>ijNorm(r.title)));
+async function pcImport(){const s=section;await pcLoadTasks(false);if(s!==section)return;const draw=()=>{const linked=new Set(recs.map(r=>r.ijTask?.id).filter(Boolean)),names=new Set(recs.map(r=>ijNorm(r.title)));
   const L=pcTasks.filter(t=>!t.done);
   $('#sheetBody').innerHTML=`<div class="grab"></div><div class="bar" style="justify-content:space-between;flex-wrap:nowrap;margin:0"><h2>Ish jadvalidagi ishlar</h2><button class="btn ghost" data-a="close" aria-label="Yopish">✕</button></div>
   <p class="note">Ish jadvalidagi ${L.length} ta faol ish. Dala daftarida yo'qlarini qo'shing — keyin ularning rasm, o'lchov va ovozlari Ish jadvalidagi papkasiga yig'iladi.</p>
@@ -1482,10 +1514,10 @@ setInterval(()=>{if(PCON()&&document.visibilityState==='visible'){pcRefresh();hu
 /* ---------- Ish jadvali bilan umumiy ro'yxat: xodimlar va taymer ---------- */
 let pcStaff=[],pcRun=null,pcRunAt=0,pcRunId='';
 try{pcStaff=JSON.parse(localStorage.getItem('dd-ijstaff')||'[]')}catch(e){}
-let pcHubSince=+(localStorage.getItem('dd-hub-since')||0);
+let pcHubSince=+(localStorage.getItem(sectionKey('dd-hub-since'))||0);
 const HUB=()=>PCON()&&pcS.paired&&!!Android.pcCall;
-const pcCallP=(m,p,b)=>pcNb('pcCall',m,p,b||'');
-function hubMark(){if(!pcHubSince){pcHubSince=Date.now();try{localStorage.setItem('dd-hub-since',String(pcHubSince))}catch(e){}}}
+const pcCallP=(m,p,b)=>pcNb('pcCall',m,sectionPath(p),b||'');
+function hubMark(){if(!pcHubSince){pcHubSince=Date.now();try{localStorage.setItem(sectionKey('dd-hub-since'),String(pcHubSince))}catch(e){}}}
 const staffName=id=>(pcStaff.find(w=>w.id===id)||{}).name||'';
 const ijTaskOf=r=>r&&r.ijTask?.id?pcTasks.find(t=>t.id===r.ijTask.id):null;
 const recWho=r=>r.ijWho!==undefined?r.ijWho:(ijTaskOf(r)?.who||'');
@@ -1493,14 +1525,14 @@ const fmtS=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.flo
 const pcRunSecs=()=>pcRun?pcRun.secs+(Date.now()-pcRunAt)/1000:0;
 
 /* Yangi obyekt — Ish jadvaliga yangi ish; xodim o'zgarsa — Ish jadvalida ham */
-async function pcLink(r){if(!HUB()||!r||r.sample)return r;let ch=false;
-  if(!r.ijTask?.id&&!isArch(r)&&pcHubSince&&(r.createdAt||0)>=pcHubSince){
+async function pcLink(r){if(!HUB()||!r||r.sample||!here(r))return r;let ch=false;
+  if(!r.ijTask?.id&&!isArch(r)&&(section==="usta"||(pcHubSince&&(r.createdAt||0)>=pcHubSince))){
     const n=ijNorm(r.title);let t=pcTasks.find(x=>!x.done&&ijNorm(x.t)===n);
     if(!t){try{const j=JSON.parse(await pcCallP('POST','/dala/task/new',JSON.stringify({title:r.title||'Nomsiz obyekt',who:r.ijWho||''})));
-        t={id:j.id,t:j.t};if(!pcTasks.some(x=>x.id===j.id))pcTasks.push({id:j.id,t:j.t,folder:'',done:false,wait:false,who:r.ijWho||'',ok:false});
+        if(!here(r))return r;t={id:j.id,t:j.t};if(!pcTasks.some(x=>x.id===j.id))pcTasks.push({id:j.id,t:j.t,folder:'',done:false,wait:false,who:r.ijWho||'',ok:false});
         if(j.created)toast('Ish jadvaliga qo\'shildi: '+j.t)}catch(e){return r}}
     r.ijTask={id:t.id,t:t.t};ch=true}
-  if(r.ijTask?.id&&r.ijWho!==undefined){const cur=ijTaskOf(r),have=cur?(cur.who||''):(r.ijWhoSent||'');
+  if(here(r)&&r.ijTask?.id&&r.ijWho!==undefined){const cur=ijTaskOf(r),have=cur?(cur.who||''):(r.ijWhoSent||'');
     if((r.ijWho||'')!==have){try{await pcCallP('POST','/dala/task/set',JSON.stringify({id:r.ijTask.id,who:r.ijWho||''}));if(cur)cur.who=r.ijWho||'';r.ijWhoSent=r.ijWho||'';ch=true}catch(e){}}}
   if(ch){await _sPut(r);const i=recs.findIndex(x=>x.id===r.id);if(i>=0)recs[i]=r;renderList()}
   return r}
@@ -1518,10 +1550,10 @@ function hubBlk(r){if(!HUB()||r.sample)return'';const t=ijTaskOf(r)||(r.ijTask?.
   ${t.done?'':`<button class="tmbtn${run?' on':''}" data-a="${run?'tmstop':'tmgo'}" aria-label="${run?'Taymerni to\'xtatish':'Taymerni boshlash'}">${run?'⏸':'▶'}</button>`}</div>
   <div class="tmline" id="tmLine">${run?'⏱ '+fmtS(pcRunSecs())+' — ishlayapti'+(pcRun.sub?' ('+esc(pcRun.sub)+')':''):pcRun?'Hozir boshqa ish ishlayapti: '+esc(pcRun.t):'Taymer to\'xtagan'}</div></div>`}
 function hubRedraw(){const b=document.querySelector('#sheetBody .blk.hub');if(!b||!sheet.classList.contains('on'))return;const r=recs.find(x=>x.id===sheet.dataset.rid);if(r)b.outerHTML=hubBlk(r)}
-async function hubPoll(){if(!HUB())return;try{const j=JSON.parse(await pcCallP('GET','/dala/timer',''));pcRun=j.run||null;pcRunAt=Date.now()}catch(e){return}
+async function hubPoll(){if(!HUB())return;try{const s=section,j=JSON.parse(await pcCallP('GET','/dala/timer',''));if(s!==section)return;pcRun=j.run||null;pcRunAt=Date.now()}catch(e){return}
   hubRedraw();const id=pcRun?.id||'';if(id!==pcRunId){pcRunId=id;renderList()}}
-async function hubTimer(r,go){const id=r.ijTask?.id;if(!id)return;
-  try{const j=JSON.parse(await pcCallP('POST','/dala/timer',JSON.stringify({id,action:go?'start':'stop'})));pcRun=j.run||null;pcRunAt=Date.now();pcRunId=pcRun?.id||'';
+async function hubTimer(r,go){const id=r.ijTask?.id;if(!id||!here(r))return;
+  try{const j=JSON.parse(await pcCallP('POST','/dala/timer',JSON.stringify({id,action:go?'start':'stop'})));if(!here(r))return;pcRun=j.run||null;pcRunAt=Date.now();pcRunId=pcRun?.id||'';
     toast(go?'⏱ Taymer boshlandi — Ish jadvalida':'⏸ Taymer to\'xtatildi');hubRedraw();renderList()}
   catch(e){toast(String(e?.message||e))}}
 setInterval(()=>{const el=$('#tmLine');if(!el||!pcRun||!sheet.classList.contains('on'))return;const r=recs.find(x=>x.id===sheet.dataset.rid);
@@ -1682,7 +1714,7 @@ addEventListener('online',net);addEventListener('offline',net);
 /* ---------- start ---------- */
 (async()=>{net();await store.open();await load();await loadM();
   let seeded=false;try{seeded=localStorage.getItem('dd-seeded')}catch(e){}
-  if(!recs.length&&!seeded){const now=Date.now();
+  if(section==='ish'&&!allRecs.length&&!seeded){const now=Date.now();
     const S=[{id:'namuna1',sample:true,title:'12-maktab sport zali',type:'Bino',state:'Ta\'mirlash kerak',person:'Karimov A.',phone:'+998901234567',address:'Toshkent sh., Chilonzor t., 9-kvartal',gps:{lat:41.2856,lng:69.2034,acc:8,t:now},measures:[{n:'Tom yopmasi',l:'36',w:'18',h:'',q:'1'},{n:'Devor (g\'isht)',l:'36',w:'0.51',h:'7.2',q:'2'},{n:'Deraza',l:'',w:'',h:'',q:'14'}],photos:[],notes:'Tomning shimoliy qismidan suv oqadi, shift suvoqlari ko\'chgan. Derazalarning 4 tasi singan.',createdAt:now-86400000*2},
       {id:'namuna2',sample:true,title:'Navoiy ko\'chasi piyodalar ko\'prigi',type:'Ko\'prik',state:'Avariya holati',person:'',phone:'99890',address:'',gps:{lat:69.2401,lng:41.3259,acc:120,t:now},measures:[{n:'Oraliq',l:'24',w:'3.5',h:'',q:''},{n:'Tayanch ustun',l:'0.6',w:'0.6',h:'550',q:'4'}],photos:[],notes:'Ustunlardan birida diagonal yoriq, armatura ko\'rinib qolgan.',createdAt:now-86400000}];
     for(const r of S)await store.put(r);try{localStorage.setItem('dd-seeded','1')}catch(e){}await load()}
